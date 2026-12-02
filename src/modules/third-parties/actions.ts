@@ -2,8 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { formDataToObject, runAction, type FormState } from "@/lib/action-result";
-import { assertPermission, getOrgContext } from "@/lib/auth/session";
-import { ForbiddenError } from "@/lib/errors";
+import { assertModule, assertPermission, getOrgContext } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
 import { createThirdPartySchema } from "./schemas";
 
@@ -19,11 +18,7 @@ export async function createThirdParty(
     async (input) => {
       const ctx = await getOrgContext(slug);
       assertPermission(ctx, "third_parties.create");
-      if (!ctx.enabledModules.includes("third_party_dd")) {
-        throw new ForbiddenError(
-          "El módulo de debida diligencia no está activo para esta empresa.",
-        );
-      }
+      assertModule(ctx, "third_party_dd");
       const supabase = await createClient();
       const { error } = await supabase.from("third_parties").insert({
         organization_id: ctx.organization.id,

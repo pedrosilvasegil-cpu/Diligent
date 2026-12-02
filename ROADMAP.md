@@ -42,6 +42,13 @@
 - [x] RBAC granular módulo × acción y roles personalizados sin permisos de plataforma
 - [x] Selector de empresa, exportación CSV y pruebas de aislamiento entre dos empresas
 
+## Etapa 0.8 — Administración de módulos ✅ (v0.5.0)
+
+- [x] Catálogo central (id, nombre, descripción, icono, ruta, versión, disponibilidad, dependencias, permisos)
+- [x] Activación por empresa con dependencias y estados disponible / en desarrollo / deshabilitado
+- [x] Menú dinámico y control en tres niveles (interfaz, servidor/API, base de datos)
+- [x] Auditoría de activación y guía para nuevos módulos ([MODULES.md](MODULES.md))
+
 ## Etapa 1 — Debida diligencia de terceros (MVP de negocio)
 
 - [ ] Ficha del tercero: datos, contactos, historial y documentos

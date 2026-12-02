@@ -102,6 +102,25 @@ export async function listOrganizationModules(organizationId: string) {
   return (modules ?? []).map((m) => ({ ...m, enabled: state.get(m.key) ?? false }));
 }
 
+/** Catálogo global con el número de empresas que tiene activo cada módulo (superadministrador). */
+export async function listModuleCatalog() {
+  const supabase = await createClient();
+  const [{ data: modules, error: e1 }, { data: active, error: e2 }, { data: allow }] =
+    await Promise.all([
+      supabase.from("modules").select("*").order("sort_order"),
+      supabase.from("organization_modules").select("module_key").eq("enabled", true),
+      supabase.rpc("modules_allow_in_development"),
+    ]);
+  if (e1) throw e1;
+  if (e2) throw e2;
+  const counts = new Map<string, number>();
+  for (const row of active ?? []) counts.set(row.module_key, (counts.get(row.module_key) ?? 0) + 1);
+  return {
+    allowInDevelopment: allow === true,
+    modules: (modules ?? []).map((m) => ({ ...m, organizations: counts.get(m.key) ?? 0 })),
+  };
+}
+
 export interface PlatformDashboard {
   organizations: number;
   activeOrganizations: number;

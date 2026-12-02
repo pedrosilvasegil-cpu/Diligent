@@ -274,9 +274,44 @@ export type Database = {
         Relationships: [];
       };
       modules: {
-        Row: { key: string; name: string; description: string; is_core: boolean; sort_order: number };
-        Insert: { key: string; name: string; description: string; is_core?: boolean; sort_order?: number };
-        Update: { name?: string; description?: string; is_core?: boolean; sort_order?: number };
+        Row: {
+          key: string;
+          name: string;
+          description: string;
+          is_core: boolean;
+          sort_order: number;
+          icon: string;
+          route: string | null;
+          version: string;
+          availability: Database["public"]["Enums"]["module_availability"];
+          dependencies: string[];
+          permissions: string[];
+        };
+        Insert: {
+          key: string;
+          name: string;
+          description: string;
+          is_core?: boolean;
+          sort_order?: number;
+          icon?: string;
+          route?: string | null;
+          version?: string;
+          availability?: Database["public"]["Enums"]["module_availability"];
+          dependencies?: string[];
+          permissions?: string[];
+        };
+        Update: {
+          name?: string;
+          description?: string;
+          is_core?: boolean;
+          sort_order?: number;
+          icon?: string;
+          route?: string | null;
+          version?: string;
+          availability?: Database["public"]["Enums"]["module_availability"];
+          dependencies?: string[];
+          permissions?: string[];
+        };
         Relationships: [];
       };
       organization_modules: {
@@ -286,6 +321,7 @@ export type Database = {
           enabled: boolean;
           config: Json;
           updated_at: string;
+          updated_by: string | null;
         };
         Insert: { organization_id: string; module_key: string; enabled?: boolean; config?: Json };
         Update: { enabled?: boolean; config?: Json };
@@ -500,6 +536,9 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      modules_allow_in_development: { Args: Record<PropertyKey, never>; Returns: boolean };
+      org_enabled_modules: { Args: { org_id: string }; Returns: string[] };
+      module_enabled: { Args: { org_id: string; p_module: string }; Returns: boolean };
       is_org_member: { Args: { org_id: string }; Returns: boolean };
       has_org_permission: { Args: { org_id: string; permission: string }; Returns: boolean };
       has_org_role: { Args: { org_id: string; role_key: string }; Returns: boolean };
@@ -596,6 +635,7 @@ export type Database = {
         | "mfa_reset"
         | "account_status_changed";
       area_kind: "area" | "department";
+      module_availability: "available" | "in_development" | "disabled";
       organization_status: "active" | "suspended";
       membership_status: "invited" | "active" | "disabled";
       third_party_status: "draft" | "in_review" | "approved" | "rejected" | "inactive";

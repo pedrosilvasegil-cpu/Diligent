@@ -3,7 +3,8 @@
 Plataforma web **SaaS B2B multiempresa** para la gestión del cumplimiento empresarial. Su primer
 producto es la **gestión integral de debida diligencia de terceros** (proveedores, clientes, aliados).
 
-Esta versión (0.4.0) suma el **portal empresarial** (configuración de la empresa, estructura organizacional,
+Esta versión (0.5.0) suma la **administración centralizada de módulos** (catálogo, activación por empresa, menú
+dinámico; ver [MODULES.md](MODULES.md)) al **portal empresarial** (configuración de la empresa, estructura organizacional,
 usuarios, RBAC granular con roles personalizados y selector de empresa) al **módulo de superadministrador**
 (panel, empresas, límites, suspensión), al
 **módulo de autenticación y seguridad** (MFA, estados de cuenta, sesiones
@@ -17,6 +18,7 @@ la documentación. Los flujos de negocio completos se construyen en las siguient
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Capas, módulos, flujo de una petición, decisiones           |
 | [DATABASE.md](DATABASE.md)         | Modelo de datos, RLS, migraciones, pruebas de base de datos |
 | [SECURITY.md](SECURITY.md)         | Modelo de amenazas, controles, configuración obligatoria    |
+| [MODULES.md](MODULES.md)           | Catálogo de módulos, activación y cómo incorporar uno nuevo |
 | [ROADMAP.md](ROADMAP.md)           | Etapas y backlog                                            |
 | [AGENTS.md](AGENTS.md)             | Reglas para agentes de IA y colaboradores                   |
 | [CHANGELOG.md](CHANGELOG.md)       | Historial de versiones                                      |

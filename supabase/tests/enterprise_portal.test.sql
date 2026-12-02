@@ -41,6 +41,10 @@ select pg_temp.member('50000000-0000-0000-0000-00000000000b','40000000-0000-0000
 select pg_temp.member('50000000-0000-0000-0000-00000000000a','40000000-0000-0000-0000-0000000000c1','viewer');
 select pg_temp.member('50000000-0000-0000-0000-00000000000b','40000000-0000-0000-0000-0000000000c1','analyst');
 select test_helpers.logout();
+-- Módulo de debida diligencia contratado para las empresas de la prueba (el superadministrador lo activa en la aplicación).
+insert into public.organization_modules (organization_id, module_key, enabled)
+select id, 'third_party_dd', true from public.organizations
+on conflict (organization_id, module_key) do update set enabled = true;
 
 -- Un rol personalizado "gestor" con permisos acotados (lo crea el sistema).
 insert into public.roles (id, organization_id, key, name, permissions) values

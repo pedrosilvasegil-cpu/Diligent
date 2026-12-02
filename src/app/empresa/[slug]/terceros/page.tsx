@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { PageHeader } from "@/components/feedback/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getOrgContext, requirePermission } from "@/lib/auth/session";
+import { getOrgContext, requireModule, requirePermission } from "@/lib/auth/session";
 import { CreateThirdPartyForm } from "@/modules/third-parties/components/create-third-party-form";
 import { ThirdPartiesTable } from "@/modules/third-parties/components/third-parties-table";
 import { listThirdParties } from "@/modules/third-parties/queries";
@@ -14,7 +13,7 @@ export default async function ThirdPartiesPage({ params }: { params: Promise<{ s
   const { slug } = await params;
   const ctx = await getOrgContext(slug);
   requirePermission(ctx, "third_parties.view");
-  if (!ctx.enabledModules.includes("third_party_dd")) notFound();
+  requireModule(ctx, "third_party_dd");
   const thirdParties = await listThirdParties(ctx.organization.id);
 
   return (

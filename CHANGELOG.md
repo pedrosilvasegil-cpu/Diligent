@@ -3,6 +3,32 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.5.0] - 2026-12-02
+
+### Agregado
+
+- **Catálogo central de módulos** (`public.modules`): identificador, nombre, descripción, icono, ruta, versión,
+  disponibilidad (`available`, `in_development`, `disabled`), dependencias y permisos asociados. Registro
+  equivalente en código (`src/modules/registry.ts`) con prueba de alineamiento.
+- **Activación por empresa** con reglas en la base de datos (`guard_org_module_change`): solo módulos
+  disponibles, con dependencias activas; sin desactivar un módulo del que otro depende; el núcleo siempre activo.
+  Los módulos en desarrollo no se activan en producción (`platform_settings.allow_in_development_modules`).
+- **Menú lateral dinámico**: se genera desde el registro y se filtra por módulos efectivos de la empresa y
+  permisos del usuario (`org_enabled_modules`).
+- **Control en tres niveles**: interfaz, servidor/API (`requireModule`, `assertModule`) y base de datos
+  (`module_enabled()` en RLS y Storage de terceros y documentos).
+- Panel `/admin/modulos` y detalle de empresa con versión, estado, dependencias y motivos de bloqueo.
+- Auditoría de activación y desactivación (`modules.activated` / `modules.deactivated`).
+- `MODULES.md`: guía para incorporar módulos sin modificar el núcleo.
+- Migración `20261202000900_module_catalog.sql`; módulos declarados en desarrollo: `questionnaires` y `reports`.
+- Pruebas: `modules.test.sql` (44 aserciones: activación, dependencias, disponibilidad, aislamiento, datos
+  históricos intactos y auditoría; 273 SQL en total) y 18 pruebas unitarias nuevas (203 en total).
+
+### Cambiado
+
+- Terceros y documentos solo son accesibles si el módulo de debida diligencia está activo para la empresa;
+  desactivarlo conserva todos los datos. Las pruebas SQL activan el módulo en sus empresas ficticias.
+
 ## [0.4.0] - 2026-12-02
 
 ### Agregado

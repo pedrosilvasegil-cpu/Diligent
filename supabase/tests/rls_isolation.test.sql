@@ -51,6 +51,10 @@ select '10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000
 from public.roles where organization_id = '10000000-0000-0000-0000-000000000001' and key = 'analyst';
 
 select test_helpers.logout();
+-- Módulo de debida diligencia contratado para las empresas de la prueba (el superadministrador lo activa en la aplicación).
+insert into public.organization_modules (organization_id, module_key, enabled)
+select id, 'third_party_dd', true from public.organizations
+on conflict (organization_id, module_key) do update set enabled = true;
 -- Fixtures de terceros: los crea el sistema (el superadministrador no accede a datos de negocio).
 insert into public.third_parties (id, organization_id, name) values
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Proveedor de Uno'),

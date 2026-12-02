@@ -1,33 +1,179 @@
+import type { NavIcon } from "@/config/navigation";
+import type { Permission } from "@/lib/auth/permissions";
+
 /**
- * Registro de módulos de negocio del monolito modular.
+ * REGISTRO DE MÓDULOS (lado del código).
  *
- * Cada módulo vive en src/modules/<carpeta> con la misma estructura:
- *   schemas.ts  → validación de entrada (Zod), sin dependencias de servidor
- *   queries.ts  → lecturas (server-only, cliente Supabase con RLS)
- *   service.ts  → reglas de negocio reutilizables (opcional)
- *   actions.ts  → Server Actions: validan, autorizan y delegan
- *   components/ → UI propia del módulo (opcional)
+ * Es el único archivo que hay que tocar en el código para incorporar un módulo
+ * (ver docs/MODULES.md): de aquí salen el menú lateral y las comprobaciones de
+ * ruta. Su par en base de datos es la tabla `public.modules` (catálogo, disponibilidad
+ * y activación por empresa), que se siembra en una migración. Una prueba
+ * (`registry.test.ts`) compara ambos y falla si se desalinean.
  *
- * La clave debe existir en la tabla public.modules.
+ * Disponibilidad:
+ *  - available      implementado; se puede activar por empresa.
+ *  - in_development aún no implementado; NO se puede activar en producción.
+ *  - disabled       retirado de la plataforma (ninguna empresa lo usa).
  */
+export type ModuleAvailability = "available" | "in_development" | "disabled";
+
+export interface ModuleNavItem {
+  title: string;
+  /** Segmento de ruta bajo /empresa/<slug>/ ("" = raíz del módulo). */
+  path: string;
+  icon: NavIcon;
+  permission: Permission;
+}
+
 export interface ModuleDefinition {
   key: string;
   name: string;
+  description: string;
+  icon: NavIcon;
+  /** Segmento de ruta bajo /empresa/<slug>/ (null = sin pantalla propia). */
+  route: string | null;
+  version: string;
+  availability: ModuleAvailability;
+  dependencies: string[];
+  /** Permisos que gobiernan el módulo (módulo.acción). */
+  permissions: Permission[];
+  isCore: boolean;
+  /** Orden en el catálogo y en el menú. */
+  sortOrder: number;
+  /** Carpeta(s) en src/modules. */
   folder: string;
-  status: "available" | "planned";
+  /** Sección del menú lateral y entradas que aporta. */
+  menu: { section: string; items: ModuleNavItem[] } | null;
 }
 
 export const MODULES: readonly ModuleDefinition[] = [
   {
     key: "core",
-    name: "Núcleo (usuarios, roles, configuración, auditoría)",
-    folder: "organizations, members, audit",
-    status: "available",
+    name: "Núcleo",
+    description: "Usuarios, roles, configuración y auditoría.",
+    icon: "building",
+    route: null,
+    version: "1.0.0",
+    availability: "available",
+    dependencies: [],
+    permissions: [
+      "organization.view",
+      "organization.edit",
+      "org_structure.view",
+      "org_structure.create",
+      "org_structure.edit",
+      "org_structure.delete",
+      "members.view",
+      "members.create",
+      "members.edit",
+      "members.admin",
+      "roles.view",
+      "roles.create",
+      "roles.edit",
+      "roles.delete",
+      "audit.view",
+      "audit.export",
+    ],
+    isCore: true,
+    sortOrder: 0,
+    folder: "organizations, members, roles, structure, audit, auth",
+    menu: {
+      section: "Administración",
+      items: [
+        { title: "Usuarios", path: "usuarios", icon: "users", permission: "members.view" },
+        {
+          title: "Unidades y áreas",
+          path: "estructura",
+          icon: "layers",
+          permission: "org_structure.view",
+        },
+        { title: "Roles y permisos", path: "roles", icon: "shield", permission: "roles.view" },
+        { title: "Auditoría", path: "auditoria", icon: "history", permission: "audit.view" },
+        {
+          title: "Configuración",
+          path: "configuracion",
+          icon: "settings",
+          permission: "organization.view",
+        },
+      ],
+    },
   },
   {
     key: "third_party_dd",
     name: "Debida diligencia de terceros",
+    description: "Registro, evaluación y monitoreo de terceros.",
+    icon: "handshake",
+    route: "terceros",
+    version: "0.1.0",
+    availability: "available",
+    dependencies: ["core"],
+    permissions: [
+      "third_parties.view",
+      "third_parties.create",
+      "third_parties.edit",
+      "third_parties.delete",
+      "third_parties.evaluate",
+      "third_parties.approve",
+      "third_parties.export",
+      "third_parties.admin",
+      "documents.view",
+      "documents.create",
+      "documents.delete",
+      "documents.export",
+    ],
+    isCore: false,
+    sortOrder: 10,
     folder: "third-parties",
-    status: "available",
+    menu: {
+      section: "Debida diligencia",
+      items: [
+        {
+          title: "Terceros",
+          path: "terceros",
+          icon: "handshake",
+          permission: "third_parties.view",
+        },
+      ],
+    },
+  },
+  {
+    key: "questionnaires",
+    name: "Cuestionarios de debida diligencia",
+    description: "Plantillas, versiones y respuesta de cuestionarios por tercero.",
+    icon: "clipboard",
+    route: "cuestionarios",
+    version: "0.0.0",
+    availability: "in_development",
+    dependencies: ["third_party_dd"],
+    permissions: [],
+    isCore: false,
+    sortOrder: 20,
+    folder: "(pendiente)",
+    menu: null,
+  },
+  {
+    key: "reports",
+    name: "Reportes y tableros",
+    description: "Indicadores y reportes del programa de cumplimiento.",
+    icon: "chart",
+    route: "reportes",
+    version: "0.0.0",
+    availability: "in_development",
+    dependencies: ["third_party_dd"],
+    permissions: [],
+    isCore: false,
+    sortOrder: 30,
+    folder: "(pendiente)",
+    menu: null,
   },
 ] as const;
+
+export function getModuleDefinition(key: string): ModuleDefinition | undefined {
+  return MODULES.find((m) => m.key === key);
+}
+
+/** Módulo (clave) que gobierna un segmento de ruta de /empresa/<slug>/<segmento>. */
+export function moduleForRoute(segment: string): string | undefined {
+  return MODULES.find((m) => m.route === segment || m.menu?.items.some((i) => i.path === segment))
+    ?.key;
+}

@@ -32,7 +32,13 @@ este repositorio. Léalas completas antes de cambiar código.
 10. **Eventos de autenticación.** Todo flujo de sesión, contraseña, MFA o invitación registra su evento con
     `recordAuthEvent` / `recordSystemAuthEvent`; un fallo del registro no interrumpe al usuario.
 
+11. **Módulos.** Toda capacidad de negocio es un módulo del catálogo (`MODULES.md`). Las pantallas llaman
+    `requireModule()`, las acciones `assertModule()` y las políticas RLS incluyen `module_enabled()`. Un módulo
+    nuevo nace `in_development`; desactivar un módulo nunca borra datos.
+
 ## Cómo agregar una funcionalidad de negocio
+
+> Si es un módulo nuevo, siga primero la guía de [MODULES.md](MODULES.md).
 
 1. Migración: tabla con `organization_id`, índices, RLS, políticas, trigger de auditoría.
 2. Pruebas de RLS en `supabase/tests/rls_isolation.test.sql` (aislamiento entre empresas y por rol).
