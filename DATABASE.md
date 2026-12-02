@@ -13,6 +13,7 @@ PostgreSQL gestionado por Supabase. El esquema se define **solo** mediante migra
 | `20261202000400_third_parties_documents.sql` | `third_parties`, `third_party_users`, `documents`, bucket `documents` y políticas de Storage                                                       |
 | `20261202000500_auth_security.sql`           | Estado de cuenta, MFA y estado en RLS, `auth_events`, bloqueo por intentos, `set_account_status`, `require_mfa`                                    |
 | `20261202000600_superadmin_module.sql`       | Límites de usuarios y almacenamiento, administrador principal, suspensión con motivo, confidencialidad del superadministrador y métricas agregadas |
+| `20261202000700_hardening_grants_indexes.sql` | Revoca `EXECUTE` a `anon` (y a `authenticated` en funciones de trigger) y añade índices a claves foráneas (hallazgos de los advisors) |
 
 Reglas:
 
@@ -154,3 +155,13 @@ npm run db:types
 ```
 
 Revise el diff: los tipos escritos a mano siguen el formato generado y deben coincidir.
+
+## Verificación contra Supabase real (2026-12-02)
+
+Las migraciones 0001 a 0007 se aplicaron a un proyecto Supabase real de pruebas y se verificaron con dos
+empresas ficticias (script en `supabase/tests/supabase_real_check.sql`, que termina en excepción para no dejar datos):
+
+- Un usuario de la empresa A no ve ni modifica terceros, documentos, roles, membresías ni auditoría de B, ni crea organizaciones, ni cambia sus propios límites.
+- El superadministrador (aal2) ve organizaciones, métricas agregadas y auditoría de administración, pero **0** terceros, documentos ni auditoría de terceros/documentos. Sin aal2 no ve nada.
+- Una organización suspendida pierde el acceso a sus datos. `anon` no puede ejecutar funciones por RPC.
+- Advisors de seguridad: las 27 advertencias de funciones `SECURITY DEFINER` ejecutables por `anon` se corrigieron en la migración 0007. Persisten por diseño las de `authenticated` en funciones que RLS y la app necesitan (cada una valida `auth.uid()` internamente).
