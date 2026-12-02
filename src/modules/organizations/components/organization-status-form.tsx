@@ -1,0 +1,32 @@
+"use client";
+
+import { useActionState } from "react";
+import { FormMessage } from "@/components/forms/form-message";
+import { SubmitButton } from "@/components/forms/submit-button";
+import { idleState } from "@/lib/action-result";
+import type { Enums } from "@/types/database";
+import { setOrganizationStatus } from "../actions";
+
+export function OrganizationStatusForm({
+  organizationId,
+  status,
+}: {
+  organizationId: string;
+  status: Enums<"organization_status">;
+}) {
+  const [state, action] = useActionState(setOrganizationStatus, idleState);
+  const next = status === "active" ? "suspended" : "active";
+  return (
+    <form action={action} className="space-y-3">
+      <FormMessage state={state} />
+      <input type="hidden" name="organizationId" value={organizationId} />
+      <input type="hidden" name="status" value={next} />
+      <SubmitButton
+        variant={next === "suspended" ? "destructive" : "default"}
+        pendingText="Aplicando…"
+      >
+        {next === "suspended" ? "Suspender organización" : "Reactivar organización"}
+      </SubmitButton>
+    </form>
+  );
+}

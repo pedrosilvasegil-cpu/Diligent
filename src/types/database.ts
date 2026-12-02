@@ -1,0 +1,363 @@
+/**
+ * Tipos de la base de datos en el formato de `supabase gen types typescript`.
+ *
+ * Escritos a partir de supabase/migrations. Tras conectar el proyecto Supabase,
+ * regenérelos con `npm run db:types` (ver DATABASE.md) y confirme el diff.
+ */
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+
+type Timestamps = { created_at: string };
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          email: string;
+          full_name: string | null;
+          avatar_url: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          email: string;
+          full_name?: string | null;
+          avatar_url?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          email?: string;
+          full_name?: string | null;
+          avatar_url?: string | null;
+        };
+        Relationships: [];
+      };
+      platform_admins: {
+        Row: { user_id: string } & Timestamps;
+        Insert: { user_id: string; created_at?: string };
+        Update: { user_id?: string };
+        Relationships: [];
+      };
+      permissions: {
+        Row: { key: string; description: string };
+        Insert: { key: string; description: string };
+        Update: { key?: string; description?: string };
+        Relationships: [];
+      };
+      organizations: {
+        Row: {
+          id: string;
+          name: string;
+          slug: string;
+          legal_name: string | null;
+          tax_id: string | null;
+          country: string | null;
+          status: Database["public"]["Enums"]["organization_status"];
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          slug: string;
+          legal_name?: string | null;
+          tax_id?: string | null;
+          country?: string | null;
+          status?: Database["public"]["Enums"]["organization_status"];
+          created_by?: string | null;
+        };
+        Update: {
+          name?: string;
+          slug?: string;
+          legal_name?: string | null;
+          tax_id?: string | null;
+          country?: string | null;
+          status?: Database["public"]["Enums"]["organization_status"];
+        };
+        Relationships: [];
+      };
+      organization_settings: {
+        Row: {
+          organization_id: string;
+          locale: string;
+          timezone: string;
+          primary_color: string | null;
+          settings: Json;
+          updated_at: string;
+        };
+        Insert: {
+          organization_id: string;
+          locale?: string;
+          timezone?: string;
+          primary_color?: string | null;
+          settings?: Json;
+        };
+        Update: {
+          locale?: string;
+          timezone?: string;
+          primary_color?: string | null;
+          settings?: Json;
+        };
+        Relationships: [];
+      };
+      modules: {
+        Row: { key: string; name: string; description: string; is_core: boolean; sort_order: number };
+        Insert: { key: string; name: string; description: string; is_core?: boolean; sort_order?: number };
+        Update: { name?: string; description?: string; is_core?: boolean; sort_order?: number };
+        Relationships: [];
+      };
+      organization_modules: {
+        Row: {
+          organization_id: string;
+          module_key: string;
+          enabled: boolean;
+          config: Json;
+          updated_at: string;
+        };
+        Insert: { organization_id: string; module_key: string; enabled?: boolean; config?: Json };
+        Update: { enabled?: boolean; config?: Json };
+        Relationships: [
+          {
+            foreignKeyName: "organization_modules_module_key_fkey";
+            columns: ["module_key"];
+            isOneToOne: false;
+            referencedRelation: "modules";
+            referencedColumns: ["key"];
+          },
+        ];
+      };
+      roles: {
+        Row: {
+          id: string;
+          organization_id: string;
+          key: string;
+          name: string;
+          description: string | null;
+          permissions: string[];
+          is_system: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          key: string;
+          name: string;
+          description?: string | null;
+          permissions?: string[];
+          is_system?: boolean;
+        };
+        Update: { key?: string; name?: string; description?: string | null; permissions?: string[] };
+        Relationships: [];
+      };
+      memberships: {
+        Row: {
+          id: string;
+          organization_id: string;
+          user_id: string;
+          role_id: string;
+          status: Database["public"]["Enums"]["membership_status"];
+          invited_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          user_id: string;
+          role_id: string;
+          status?: Database["public"]["Enums"]["membership_status"];
+          invited_by?: string | null;
+        };
+        Update: {
+          role_id?: string;
+          status?: Database["public"]["Enums"]["membership_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "memberships_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "memberships_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "memberships_role_id_organization_id_fkey";
+            columns: ["role_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "roles";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      audit_logs: {
+        Row: {
+          id: number;
+          organization_id: string | null;
+          actor_id: string | null;
+          action: string;
+          entity_type: string;
+          entity_id: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_actor_id_fkey";
+            columns: ["actor_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "audit_logs_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      third_parties: {
+        Row: {
+          id: string;
+          organization_id: string;
+          name: string;
+          tax_id: string | null;
+          country: string | null;
+          category: string | null;
+          contact_email: string | null;
+          status: Database["public"]["Enums"]["third_party_status"];
+          risk_level: Database["public"]["Enums"]["risk_level"] | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          name: string;
+          tax_id?: string | null;
+          country?: string | null;
+          category?: string | null;
+          contact_email?: string | null;
+          status?: Database["public"]["Enums"]["third_party_status"];
+          risk_level?: Database["public"]["Enums"]["risk_level"] | null;
+        };
+        Update: {
+          name?: string;
+          tax_id?: string | null;
+          country?: string | null;
+          category?: string | null;
+          contact_email?: string | null;
+          status?: Database["public"]["Enums"]["third_party_status"];
+          risk_level?: Database["public"]["Enums"]["risk_level"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "third_parties_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      third_party_users: {
+        Row: { third_party_id: string; organization_id: string; user_id: string } & Timestamps;
+        Insert: { third_party_id: string; organization_id: string; user_id: string };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "third_party_users_third_party_id_organization_id_fkey";
+            columns: ["third_party_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "third_parties";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      documents: {
+        Row: {
+          id: string;
+          organization_id: string;
+          third_party_id: string | null;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          third_party_id?: string | null;
+          storage_path: string;
+          file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          uploaded_by?: string | null;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "documents_third_party_id_organization_id_fkey";
+            columns: ["third_party_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "third_parties";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+    };
+    Views: { [_ in never]: never };
+    Functions: {
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
+      is_org_member: { Args: { org_id: string }; Returns: boolean };
+      has_org_permission: { Args: { org_id: string; permission: string }; Returns: boolean };
+      has_org_role: { Args: { org_id: string; role_key: string }; Returns: boolean };
+      my_org_permissions: { Args: { org_id: string }; Returns: string[] };
+      accept_pending_invitations: { Args: Record<PropertyKey, never>; Returns: number };
+      is_third_party_user: { Args: { tp_id: string }; Returns: boolean };
+      log_audit_event: {
+        Args: {
+          p_organization_id: string | null;
+          p_action: string;
+          p_entity_type: string;
+          p_entity_id?: string | null;
+          p_metadata?: Json;
+        };
+        Returns: number;
+      };
+    };
+    Enums: {
+      organization_status: "active" | "suspended";
+      membership_status: "invited" | "active" | "disabled";
+      third_party_status: "draft" | "in_review" | "approved" | "rejected" | "inactive";
+      risk_level: "low" | "medium" | "high" | "critical";
+    };
+    CompositeTypes: { [_ in never]: never };
+  };
+};
+
+type PublicSchema = Database["public"];
+export type Tables<T extends keyof PublicSchema["Tables"]> = PublicSchema["Tables"][T]["Row"];
+export type TablesInsert<T extends keyof PublicSchema["Tables"]> =
+  PublicSchema["Tables"][T]["Insert"];
+export type TablesUpdate<T extends keyof PublicSchema["Tables"]> =
+  PublicSchema["Tables"][T]["Update"];
+export type Enums<T extends keyof PublicSchema["Enums"]> = PublicSchema["Enums"][T];

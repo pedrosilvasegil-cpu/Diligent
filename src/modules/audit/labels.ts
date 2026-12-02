@@ -1,0 +1,29 @@
+/** Etiquetas legibles para eventos de auditoría (sin dependencias de servidor). */
+const ACTION_LABELS: Record<string, string> = {
+  insert: "Creación",
+  update: "Modificación",
+  delete: "Eliminación",
+  sign_in: "Inicio de sesión",
+  password_changed: "Cambio de contraseña",
+  invited: "Invitación",
+};
+
+const ENTITY_LABELS: Record<string, string> = {
+  organizations: "Organización",
+  organization_settings: "Configuración",
+  organization_modules: "Módulo",
+  roles: "Rol",
+  memberships: "Membresía",
+  third_parties: "Tercero",
+  third_party_users: "Usuario de tercero",
+  documents: "Documento",
+  members: "Usuarios",
+  auth: "Autenticación",
+  user: "Usuario",
+};
+
+/** "memberships.update" → "Membresía · Modificación" */
+export function describeAuditAction(action: string): string {
+  const [entity = "", verb = ""] = action.split(".");
+  return `${ENTITY_LABELS[entity] ?? entity} · ${ACTION_LABELS[verb] ?? verb}`;
+}

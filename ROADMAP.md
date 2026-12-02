@@ -1,0 +1,43 @@
+# Roadmap
+
+## Etapa 0 — Base técnica ✅ (v0.1.0)
+
+- [x] Next.js + TypeScript + Tailwind + shadcn/ui, despliegue preparado para Vercel
+- [x] Supabase: clientes SSR, middleware, Auth por invitación, recuperación de contraseña
+- [x] Multiempresa: organizaciones, configuración, módulos por empresa, RLS + validación en servidor
+- [x] RBAC por organización (5 roles de sistema, catálogo de permisos)
+- [x] Auditoría inmutable automática
+- [x] Panel de superadministrador: organizaciones, estado, módulos, auditoría global
+- [x] Portal empresarial: inicio, usuarios e invitaciones, matriz de roles, configuración, auditoría, registro básico de terceros
+- [x] Portal externo de terceros: acceso y listado de solicitudes
+- [x] Storage: bucket privado de documentos con políticas por organización y tercero
+- [x] Pruebas unitarias, pruebas de RLS, CI en GitHub Actions, documentación
+
+## Etapa 1 — Debida diligencia de terceros (MVP de negocio)
+
+- [ ] Ficha del tercero: datos, contactos, historial y documentos
+- [ ] Carga y descarga de documentos (Storage + tabla `documents`) con URLs firmadas
+- [ ] Vincular e invitar usuarios externos a un tercero (`third_party_users`)
+- [ ] Cuestionarios configurables por empresa (plantillas, secciones, preguntas, versiones)
+- [ ] Respuesta de cuestionarios desde el portal de terceros
+- [ ] Flujo de estados: borrador → en revisión → aprobado / rechazado, con comentarios
+- [ ] Matriz de riesgo configurable y cálculo de nivel de riesgo
+- [ ] Notificaciones por correo (solicitudes, vencimientos, aprobaciones)
+
+## Etapa 2 — Operación y gobierno
+
+- [ ] Roles personalizados desde la interfaz (crear/editar permisos)
+- [ ] Vencimiento de documentos y re-evaluaciones periódicas (tareas programadas)
+- [ ] Consulta en listas restrictivas / sanciones (integración con proveedor externo)
+- [ ] Reportes y exportación (CSV/PDF) con registro en auditoría
+- [ ] Paginación y filtros en servidor para tablas grandes
+- [ ] MFA obligatorio para superadministradores y administradores
+- [ ] Monitoreo de errores (Sentry) y métricas de uso
+
+## Etapa 3 — Plataforma modular de cumplimiento
+
+- [ ] Nuevos módulos: gestión de riesgos, políticas y capacitaciones, canal de denuncias, SARLAFT/AML
+- [ ] Personalización de marca por empresa (logo, colores, dominio)
+- [ ] Facturación y planes por módulo
+- [ ] API pública con claves por organización y webhooks
+- [ ] Soporte multilenguaje (es/en/pt)
