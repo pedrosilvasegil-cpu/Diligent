@@ -5,6 +5,30 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [0.3.0] - 2026-12-02
+
+### Agregado
+
+- **Módulo de superadministrador** en `/admin`: panel con total de empresas, activas y suspendidas, usuarios
+  registrados, módulos habilitados (con desglose), consumo de almacenamiento y actividad reciente.
+- **Administración de empresas**: edición de datos generales, suspensión con motivo obligatorio (fecha y motivo
+  quedan guardados) y reactivación, asignación del administrador principal, límites de usuarios y almacenamiento
+  (vacío = sin límite) e indicadores operativos por empresa con barras de consumo.
+- Migración `20261202000600_superadmin_module.sql`: columnas `max_users`, `max_storage_mb`, `primary_admin_id`,
+  `suspended_at`, `suspension_reason`; triggers `enforce_user_limit`, `enforce_storage_limit`,
+  `release_primary_admin`; funciones `platform_dashboard()` y `platform_org_metrics()`.
+- `DataTable` con filtros por columna; componente `UsageBar`; utilidad `formatBytes`.
+- Pruebas: `superadmin.test.sql` (46 aserciones con dos empresas ficticias; 150 SQL en total) y 12 pruebas
+  unitarias nuevas (156 en total).
+
+### Cambiado
+
+- **Confidencialidad**: el superadministrador ya no hereda todos los permisos. `has_org_permission` y
+  `my_org_permissions` le conceden solo `organization.*` y `members.*`; no ve terceros, documentos, archivos de
+  Storage ni la auditoría de negocio. La auditoría global solo muestra eventos de administración.
+- Estado, identificador, límites y administrador principal solo los modifica el superadministrador (trigger).
+- Las pruebas RLS crean los terceros de prueba sin usar el rol de superadministrador.
+
 ## [0.2.0] - 2026-12-02
 
 ### Agregado

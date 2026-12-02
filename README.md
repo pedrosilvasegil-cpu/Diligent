@@ -3,7 +3,8 @@
 Plataforma web **SaaS B2B multiempresa** para la gestión del cumplimiento empresarial. Su primer
 producto es la **gestión integral de debida diligencia de terceros** (proveedores, clientes, aliados).
 
-Esta versión (0.2.0) suma el **módulo de autenticación y seguridad** (MFA, estados de cuenta, sesiones
+Esta versión (0.3.0) suma el **módulo de superadministrador** (panel, empresas, límites, suspensión) al
+**módulo de autenticación y seguridad** (MFA, estados de cuenta, sesiones
 con expiración, bloqueo por intentos y eventos de acceso) a la **base técnica**: arquitectura de monolito
 modular, aislamiento multiempresa con RLS, roles y permisos, auditoría, los tres entornos de la plataforma y
 la documentación. Los flujos de negocio completos se construyen en las siguientes etapas
@@ -63,7 +64,7 @@ Sin variables de Supabase la aplicación arranca y muestra la pantalla **Configu
 | `npm run lint`                | ESLint (reglas de Next.js + TypeScript)                               |
 | `npm run typecheck`           | Verificación de tipos                                                 |
 | `npm test`                    | Pruebas unitarias y de componentes (Vitest)                           |
-| `npm run test:db`             | Migraciones + pruebas RLS y de seguridad (104 aserciones) en Postgres |
+| `npm run test:db`             | Migraciones + pruebas RLS y de seguridad (150 aserciones) en Postgres |
 | `npm run validate`            | lint + typecheck + test + build                                       |
 | `npm run db:push`             | Aplica migraciones al proyecto Supabase enlazado                      |
 | `npm run db:types`            | Regenera `src/types/database.ts` desde el proyecto enlazado           |
@@ -120,7 +121,7 @@ Estos pasos requieren sus cuentas y **no** se pueden automatizar desde el reposi
 
 ## Primer uso
 
-1. Inicie sesión con el superadministrador. Su MFA es obligatorio: la plataforma le pedirá activarlo en `/cuenta/seguridad` en el primer acceso. Luego → `/admin`.
+1. Inicie sesión con el superadministrador. Su MFA es obligatorio: la plataforma le pedirá activarlo en `/cuenta/seguridad` en el primer acceso. Luego → `/admin` (panel y empresas).
 2. _Organizaciones → Nueva organización_: cree la empresa e indique el correo del propietario.
 3. El propietario recibe la invitación, define su contraseña y entra a `/empresa/<identificador>`.
 4. En el detalle de la organización (superadmin) active el módulo **Debida diligencia de terceros**.

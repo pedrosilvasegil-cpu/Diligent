@@ -38,7 +38,29 @@ export const organizationProfileSchema = z.object({
   country: countrySchema,
 });
 
+/** Límite opcional: vacío = sin límite; si se informa, entero positivo. */
+const limitSchema = (max: number, label: string) =>
+  z
+    .string()
+    .trim()
+    .transform((v) => (v === "" ? null : Number(v)))
+    .pipe(
+      z
+        .number({ error: `${label}: ingrese un número` })
+        .int(`${label}: use un número entero`)
+        .min(1, `${label}: mínimo 1`)
+        .max(max, `${label}: máximo ${max}`)
+        .nullable(),
+    )
+    .optional();
+
+export const organizationLimitsSchema = z.object({
+  maxUsers: limitSchema(100000, "Usuarios"),
+  maxStorageMb: limitSchema(10000000, "Almacenamiento"),
+});
+
 export const createOrganizationSchema = organizationProfileSchema.extend({
+  ...organizationLimitsSchema.shape,
   slug: slugSchema,
   ownerEmail: z
     .string()
@@ -74,9 +96,25 @@ export const organizationSettingsSchema = z.object({
     .optional(),
 });
 
-export const organizationStatusSchema = z.object({
+/** Edición de los datos generales y límites por el superadministrador. */
+export const adminUpdateOrganizationSchema = organizationProfileSchema
+  .extend(organizationLimitsSchema.shape)
+  .extend({ organizationId: z.uuid() });
+
+export const organizationStatusSchema = z
+  .object({
+    organizationId: z.uuid(),
+    status: z.enum(["active", "suspended"]),
+    reason: optionalText(500),
+  })
+  .refine((v) => v.status === "active" || (v.reason && v.reason.length >= 3), {
+    path: ["reason"],
+    message: "Indique el motivo de la suspensión",
+  });
+
+export const primaryAdminSchema = z.object({
   organizationId: z.uuid(),
-  status: z.enum(["active", "suspended"]),
+  userId: z.uuid(),
 });
 
 export const organizationModuleSchema = z.object({

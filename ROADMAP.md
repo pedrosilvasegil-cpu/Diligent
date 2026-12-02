@@ -24,6 +24,16 @@
 - [x] Eventos de autenticación, bloqueo por intentos fallidos y auditoría de perfiles
 - [x] Pruebas: sesión, rutas, acciones de autenticación y 61 aserciones SQL de seguridad
 
+## Etapa 0.6 — Módulo de superadministrador ✅ (v0.3.0)
+
+- [x] Panel con empresas (totales, activas, suspendidas), usuarios, módulos habilitados, almacenamiento y actividad reciente
+- [x] Alta y edición de empresas con identificador único (uuid) y slug de espacio de trabajo
+- [x] Activación y suspensión con motivo, sin eliminar registros
+- [x] Administrador principal, límites de usuarios y almacenamiento (aplicados en base de datos)
+- [x] Habilitar y deshabilitar módulos, indicadores operativos por empresa
+- [x] Confidencialidad: el superadministrador no accede a terceros ni documentos de clientes
+- [x] Tablas con búsqueda, filtros, orden y paginación; pruebas con dos empresas ficticias
+
 ## Etapa 1 — Debida diligencia de terceros (MVP de negocio)
 
 - [ ] Ficha del tercero: datos, contactos, historial y documentos

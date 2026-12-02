@@ -17,3 +17,13 @@ describe("initials", () => {
     expect(initials(null)).toBe("?");
   });
 });
+
+describe("formatBytes", () => {
+  it("formatea tamaños legibles", async () => {
+    const { formatBytes } = await import("./utils");
+    expect(formatBytes(0)).toBe("0 B");
+    expect(formatBytes(512)).toBe("512 B");
+    expect(formatBytes(1048576)).toMatch(/^1 MB$/);
+    expect(formatBytes(1572864)).toMatch(/^1,5 MB$|^1\.5 MB$/);
+  });
+});

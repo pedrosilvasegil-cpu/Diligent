@@ -1,17 +1,64 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
-/** Organizaciones con número de usuarios (panel de superadministrador; RLS limita el alcance). */
+export interface OrgMetrics {
+  membersTotal: number;
+  membersActive: number;
+  thirdParties: number;
+  documents: number;
+  storageBytes: number;
+  enabledModules: number;
+  lastActivityAt: string | null;
+}
+
+const EMPTY_METRICS: OrgMetrics = {
+  membersTotal: 0,
+  membersActive: 0,
+  thirdParties: 0,
+  documents: 0,
+  storageBytes: 0,
+  enabledModules: 0,
+  lastActivityAt: null,
+};
+
+/** Indicadores operativos agregados por empresa (solo conteos, sin contenido; ver platform_org_metrics). */
+export async function getOrganizationMetrics(): Promise<Map<string, OrgMetrics>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("platform_org_metrics");
+  if (error) throw error;
+  return new Map(
+    (data ?? []).map((m) => [
+      m.organization_id,
+      {
+        membersTotal: Number(m.members_total),
+        membersActive: Number(m.members_active),
+        thirdParties: Number(m.third_parties),
+        documents: Number(m.documents),
+        storageBytes: Number(m.storage_bytes),
+        enabledModules: Number(m.enabled_modules),
+        lastActivityAt: m.last_activity_at,
+      },
+    ]),
+  );
+}
+
+/** Organizaciones con límites e indicadores operativos (panel de superadministrador). */
 export async function listOrganizations() {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("organizations")
-    .select("id, name, slug, legal_name, country, status, created_at, memberships(count)")
-    .order("created_at", { ascending: false });
+  const [{ data, error }, metrics] = await Promise.all([
+    supabase
+      .from("organizations")
+      .select(
+        "id, name, slug, legal_name, country, status, max_users, max_storage_mb, primary_admin_id, suspended_at, created_at, primary_admin:profiles!organizations_primary_admin_id_fkey(email, full_name)",
+      )
+      .order("created_at", { ascending: false }),
+    getOrganizationMetrics(),
+  ]);
   if (error) throw error;
-  return (data ?? []).map(({ memberships, ...org }) => ({
+  return (data ?? []).map(({ primary_admin, ...org }) => ({
     ...org,
-    memberCount: memberships[0]?.count ?? 0,
+    primaryAdmin: primary_admin?.full_name ?? primary_admin?.email ?? null,
+    metrics: metrics.get(org.id) ?? EMPTY_METRICS,
   }));
 }
 
@@ -55,19 +102,37 @@ export async function listOrganizationModules(organizationId: string) {
   return (modules ?? []).map((m) => ({ ...m, enabled: state.get(m.key) ?? false }));
 }
 
-export async function getPlatformStats() {
+export interface PlatformDashboard {
+  organizations: number;
+  activeOrganizations: number;
+  suspendedOrganizations: number;
+  users: number;
+  activeUsers: number;
+  enabledModules: number;
+  modules: { key: string; name: string; organizations: number }[];
+  documents: number;
+  storageBytes: number;
+}
+
+/** Indicadores globales de la plataforma (función SECURITY DEFINER solo para superadministradores). */
+export async function getPlatformDashboard(): Promise<PlatformDashboard> {
   const supabase = await createClient();
-  const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
-  const [organizations, activeOrganizations, users, thirdParties] = await Promise.all([
-    count(supabase.from("organizations").select("id", { count: "exact", head: true })),
-    count(
-      supabase
-        .from("organizations")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "active"),
-    ),
-    count(supabase.from("profiles").select("id", { count: "exact", head: true })),
-    count(supabase.from("third_parties").select("id", { count: "exact", head: true })),
-  ]);
-  return { organizations, activeOrganizations, users, thirdParties };
+  const { data, error } = await supabase.rpc("platform_dashboard");
+  if (error) throw error;
+  const d = data as Record<string, unknown>;
+  const n = (key: string) => Number(d[key] ?? 0);
+  return {
+    organizations: n("organizations"),
+    activeOrganizations: n("active_organizations"),
+    suspendedOrganizations: n("suspended_organizations"),
+    users: n("users"),
+    activeUsers: n("active_users"),
+    enabledModules: n("enabled_modules"),
+    modules: ((d.modules as PlatformDashboard["modules"]) ?? []).map((m) => ({
+      ...m,
+      organizations: Number(m.organizations),
+    })),
+    documents: n("documents"),
+    storageBytes: n("storage_bytes"),
+  };
 }

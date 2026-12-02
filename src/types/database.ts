@@ -84,6 +84,11 @@ export type Database = {
           tax_id: string | null;
           country: string | null;
           status: Database["public"]["Enums"]["organization_status"];
+          max_users: number | null;
+          max_storage_mb: number | null;
+          primary_admin_id: string | null;
+          suspended_at: string | null;
+          suspension_reason: string | null;
           created_by: string | null;
           created_at: string;
           updated_at: string;
@@ -96,6 +101,8 @@ export type Database = {
           tax_id?: string | null;
           country?: string | null;
           status?: Database["public"]["Enums"]["organization_status"];
+          max_users?: number | null;
+          max_storage_mb?: number | null;
           created_by?: string | null;
         };
         Update: {
@@ -105,8 +112,20 @@ export type Database = {
           tax_id?: string | null;
           country?: string | null;
           status?: Database["public"]["Enums"]["organization_status"];
+          max_users?: number | null;
+          max_storage_mb?: number | null;
+          primary_admin_id?: string | null;
+          suspension_reason?: string | null;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "organizations_primary_admin_id_fkey";
+            columns: ["primary_admin_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       organization_settings: {
         Row: {
@@ -367,6 +386,20 @@ export type Database = {
       is_platform_admin_account: { Args: Record<PropertyKey, never>; Returns: boolean };
       account_is_active: { Args: Record<PropertyKey, never>; Returns: boolean };
       has_verified_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      platform_dashboard: { Args: Record<PropertyKey, never>; Returns: Json };
+      platform_org_metrics: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          organization_id: string;
+          members_total: number;
+          members_active: number;
+          third_parties: number;
+          documents: number;
+          storage_bytes: number;
+          enabled_modules: number;
+          last_activity_at: string | null;
+        }[];
+      };
       account_security_state: { Args: Record<PropertyKey, never>; Returns: Json };
       set_account_status: {
         Args: {

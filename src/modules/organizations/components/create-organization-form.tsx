@@ -64,9 +64,29 @@ export function CreateOrganizationForm() {
       </div>
       <Separator />
       <div className="space-y-1">
+        <p className="text-navy-900 font-medium">Límites (opcional)</p>
+        <p className="text-muted-foreground text-sm">
+          Vacío significa sin límite. Puede cambiarlos después.
+        </p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <FormField id="maxUsers" label="Máximo de usuarios" errors={fieldErrors(state, "maxUsers")}>
+          <Input name="maxUsers" inputMode="numeric" />
+        </FormField>
+        <FormField
+          id="maxStorageMb"
+          label="Almacenamiento máximo (MB)"
+          errors={fieldErrors(state, "maxStorageMb")}
+        >
+          <Input name="maxStorageMb" inputMode="numeric" />
+        </FormField>
+      </div>
+      <Separator />
+      <div className="space-y-1">
         <p className="text-navy-900 font-medium">Propietario (opcional)</p>
         <p className="text-muted-foreground text-sm">
-          Recibirá una invitación por correo con el rol Propietario de la organización.
+          Recibirá una invitación por correo con el rol Propietario y quedará como administrador
+          principal.
         </p>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
