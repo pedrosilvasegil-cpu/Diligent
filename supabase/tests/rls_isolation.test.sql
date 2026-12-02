@@ -134,7 +134,7 @@ select test_helpers.assert((select count(*) from public.audit_logs) > 0, 'el rol
 select test_helpers.assert(
   not exists (select 1 from public.memberships where organization_id = '10000000-0000-0000-0000-000000000002'), 'el rol de consulta ve las membresías de su empresa, nunca las de otra');
 select test_helpers.assert(
-  public.my_org_permissions('10000000-0000-0000-0000-000000000001') = array['organization.view','org_structure.view','members.view','roles.view','audit.view','audit.export','third_parties.view','third_parties.export','documents.view','documents.export'],
+  public.my_org_permissions('10000000-0000-0000-0000-000000000001') = array['organization.view','org_structure.view','members.view','roles.view','audit.view','audit.export','third_parties.view','third_parties.export','documents.view','documents.export','questionnaires.view'],
   'my_org_permissions devuelve los permisos del rol');
 select test_helpers.logout();
 

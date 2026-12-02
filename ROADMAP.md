@@ -56,12 +56,19 @@
 - [x] Búsqueda, filtros, paginación, importación Excel, exportación y duplicados por empresa
 - [x] Ficha con pestañas: general, evaluaciones, documentos, personas vinculadas, planes de acción e historial
 
+## Etapa 0.10 — Constructor de cuestionarios ✅ (v0.7.0)
+
+- [x] Cuestionarios por tipo de tercero con secciones, 12 tipos de pregunta y reglas condicionales
+- [x] Puntaje por respuesta, ponderación, alertas críticas y documentación requerida
+- [x] Versiones inmutables (borrador, publicado, archivado) y evaluaciones ligadas a su versión
+- [x] Reordenamiento, vista previa e historial de versiones
+
 ## Etapa 1 — Debida diligencia de terceros (MVP de negocio)
 
 - [x] Ficha del tercero: datos, contactos, historial y documentos
 - [x] Carga y descarga de documentos (Storage + tabla `documents`) con URLs firmadas
 - [ ] Vincular e invitar usuarios externos a un tercero (`third_party_users`)
-- [ ] Cuestionarios configurables por empresa (plantillas, secciones, preguntas, versiones)
+- [x] Cuestionarios configurables por empresa (plantillas, secciones, preguntas, versiones)
 - [ ] Respuesta de cuestionarios desde el portal de terceros
 - [ ] Flujo de estados: borrador → en revisión → aprobado / rechazado, con comentarios
 - [ ] Matriz de riesgo configurable y cálculo de nivel de riesgo

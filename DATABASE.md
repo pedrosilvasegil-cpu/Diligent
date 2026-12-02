@@ -19,6 +19,8 @@ PostgreSQL gestionado por Supabase. El esquema se define **solo** mediante migra
 
 | `20261202001000_third_party_management.sql` | Gestión de terceros: normalizadores, `third_party_types`, ampliación de `third_parties`, `third_party_related_people`, `third_party_evaluations`, `third_party_action_plans`, `documents.doc_type`, duplicados e historial |
 
+| `20261202001100_questionnaires.sql` | Constructor de cuestionarios: permisos `questionnaires.*`, cuestionarios, versiones inmutables, secciones, preguntas, opciones, evaluaciones y respuestas, validación de publicación y funciones de clonado/reorden |
+
 Reglas:
 
 - Nombre: `YYYYMMDDHHMMSS_descripcion.sql`. Una migración aplicada en producción **no se edita**: se crea otra.
@@ -190,9 +192,25 @@ La tabla `documents` exige por `check` que la ruta coincida con su organización
   `third_party_history(tercero)` (DEFINER, exige módulo activo y `third_parties.view`).
 - Todas con RLS `module_enabled` + permiso, y auditoría por trigger.
 
+## Cuestionarios (migración 0011)
+
+- `questionnaires` (cabecera por empresa, nombre único) y `questionnaire_third_party_types` (aplicabilidad; sin filas = todos).
+- `questionnaire_versions`: `draft | published | archived`, una sola versión en borrador y una publicada por cuestionario
+  (índices parciales). `guard_questionnaire_version` valida transiciones (borrador → publicado → archivado), exige
+  `questionnaires.approve`, ejecuta `questionnaire_version_problems` y archiva la publicada anterior.
+- `questionnaire_sections`, `questionnaire_questions` (12 tipos, validación JSON, ponderación, categoría, condición
+  con clave compuesta `(pregunta, versión)`) y `questionnaire_options` (puntaje 0-100, alerta crítica, documento).
+  `guard_questionnaire_content` bloquea toda escritura si la versión no es borrador.
+- `questionnaire_assessments` y `questionnaire_answers`: la versión queda fijada con FK compuestas; solo se evalúa con
+  versiones publicadas; una evaluación enviada no cambia.
+- Funciones: `replace_question_options`, `reorder_questionnaire_items`, `clone_questionnaire_version` (INVOKER).
+
 ## Pruebas de la base de datos
 
-Hay 304 aserciones en `supabase/tests/`:
+Hay 354 aserciones en `supabase/tests/`:
+
+- `questionnaires.test.sql` (50): permisos por rol, validación al publicar, inmutabilidad, nueva versión, evaluaciones
+  ligadas a su versión, archivado, aislamiento entre dos empresas, módulo desactivado y auditoría.
 
 - `third_parties.test.sql` (31): dos empresas ficticias; tipos, duplicados por empresa, personas vinculadas
   (≤ 100 %), evaluaciones inmutables, planes, historial, rol de consulta y módulo desactivado.

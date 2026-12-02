@@ -85,7 +85,7 @@ disponibles en la plataforma. Una prueba verifica que cada pantalla de un módul
 | ------------------------------------------------ | ------- | ------------- | -------------- |
 | `core` (Núcleo)                                  | 1.0.0   | disponible    | —              |
 | `third_party_dd` (Debida diligencia de terceros) | 0.2.0   | disponible    | core           |
-| `questionnaires` (Cuestionarios)                 | 0.0.0   | en desarrollo | third_party_dd |
+| `questionnaires` (Cuestionarios)                 | 0.1.0   | disponible    | third_party_dd |
 | `reports` (Reportes y tableros)                  | 0.0.0   | en desarrollo | third_party_dd |
 
-Los módulos «en desarrollo» solo están declarados en el catálogo (no tienen pantallas ni datos) y no pueden activarse.
+Los módulos «en desarrollo» (hoy solo `reports`) solo están declarados en el catálogo (no tienen pantallas ni datos) y no pueden activarse.

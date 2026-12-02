@@ -53,10 +53,16 @@ function parseSeeds(): Map<string, Seed> {
     if (file <= "20261202000900_module_catalog.sql") continue;
     const later = readFileSync(join(root, "supabase/migrations", file), "utf8");
     for (const m of later.matchAll(
-      /update public\.modules set version = '([\d.]+)'[^;]*where key = '([a-z_]+)'/g,
+      /update public\.modules set[^;]*?version = '([\d.]+)'[^;]*?where key = '([a-z_]+)'/g,
     )) {
       const seed = seeds.get(m[2] as string);
-      if (seed) seed.version = m[1] as string;
+      if (!seed) continue;
+      const statement = m[0];
+      seed.version = m[1] as string;
+      const availability = /availability = '([a-z_]+)'/.exec(statement);
+      if (availability) seed.availability = availability[1] as string;
+      const permissions = /permissions = array\[([^\]]*)\]/.exec(statement);
+      if (permissions) seed.permissions = list(permissions[1] ?? "");
     }
   }
   return seeds;
@@ -129,6 +135,15 @@ describe("registro de módulos", () => {
       const text = readFileSync(join(base, r), "utf8");
       expect(text, r).toContain('enabledModules.includes("third_party_dd")');
       expect(text, r).toContain("permissions.has(");
+    }
+  });
+
+  it("todas las pantallas del módulo de cuestionarios verifican que está activo y el permiso", () => {
+    const base = join(root, "src/app/empresa/[slug]/cuestionarios");
+    for (const p of ["page.tsx", "nuevo/page.tsx", "[id]/page.tsx"]) {
+      const text = readFileSync(join(base, p), "utf8");
+      expect(text, p).toContain('requireModule(ctx, "questionnaires")');
+      expect(text, p).toContain("requirePermission(ctx");
     }
   });
 

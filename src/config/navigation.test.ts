@@ -52,7 +52,6 @@ describe("menú dinámico por módulos y permisos", () => {
     const all = filterNavigation(organizationNavigation("acme"), () => true, [
       "core",
       "third_party_dd",
-      "questionnaires",
       "reports",
     ]);
     expect(titles(all)).not.toContain("Cuestionarios");

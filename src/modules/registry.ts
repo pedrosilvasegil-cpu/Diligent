@@ -140,17 +140,34 @@ export const MODULES: readonly ModuleDefinition[] = [
   {
     key: "questionnaires",
     name: "Cuestionarios de debida diligencia",
-    description: "Plantillas, versiones y respuesta de cuestionarios por tercero.",
+    description:
+      "Constructor de cuestionarios de debida diligencia: secciones, preguntas, puntajes, reglas condicionales y versiones inmutables.",
     icon: "clipboard",
     route: "cuestionarios",
-    version: "0.0.0",
-    availability: "in_development",
+    version: "0.1.0",
+    availability: "available",
     dependencies: ["third_party_dd"],
-    permissions: [],
+    permissions: [
+      "questionnaires.view",
+      "questionnaires.create",
+      "questionnaires.edit",
+      "questionnaires.delete",
+      "questionnaires.approve",
+    ],
     isCore: false,
     sortOrder: 20,
-    folder: "(pendiente)",
-    menu: null,
+    folder: "questionnaires",
+    menu: {
+      section: "Debida diligencia",
+      items: [
+        {
+          title: "Cuestionarios",
+          path: "cuestionarios",
+          icon: "clipboard",
+          permission: "questionnaires.view",
+        },
+      ],
+    },
   },
   {
     key: "reports",

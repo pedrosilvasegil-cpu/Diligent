@@ -674,6 +674,197 @@ export type Database = {
           },
         ];
       };
+      questionnaires: {
+        Row: {
+          id: string;
+          organization_id: string;
+          name: string;
+          description: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: { id?: string; organization_id: string; name: string; description?: string | null };
+        Update: { name?: string; description?: string | null };
+        Relationships: [];
+      };
+      questionnaire_third_party_types: {
+        Row: { questionnaire_id: string; type_id: string; organization_id: string };
+        Insert: { questionnaire_id: string; type_id: string; organization_id: string };
+        Update: never;
+        Relationships: [];
+      };
+      questionnaire_versions: {
+        Row: {
+          id: string;
+          organization_id: string;
+          questionnaire_id: string;
+          version_number: number;
+          status: Database["public"]["Enums"]["questionnaire_version_status"];
+          change_notes: string | null;
+          published_at: string | null;
+          published_by: string | null;
+          archived_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          questionnaire_id: string;
+          version_number: number;
+          change_notes?: string | null;
+        };
+        Update: {
+          status?: Database["public"]["Enums"]["questionnaire_version_status"];
+          change_notes?: string | null;
+        };
+        Relationships: [];
+      };
+      questionnaire_sections: {
+        Row: {
+          id: string;
+          organization_id: string;
+          version_id: string;
+          title: string;
+          description: string | null;
+          position: number;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          version_id: string;
+          title: string;
+          description?: string | null;
+          position?: number;
+        };
+        Update: { title?: string; description?: string | null; position?: number };
+        Relationships: [];
+      };
+      questionnaire_questions: {
+        Row: {
+          id: string;
+          organization_id: string;
+          version_id: string;
+          section_id: string;
+          type: Database["public"]["Enums"]["question_type"];
+          title: string;
+          description: string | null;
+          required: boolean;
+          position: number;
+          category: string | null;
+          is_scored: boolean;
+          weight: number;
+          validation: Json;
+          requires_document: boolean;
+          document_hint: string | null;
+          visible_if_question_id: string | null;
+          visible_if_operator: string | null;
+          visible_if_value: Json | null;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          version_id: string;
+          section_id: string;
+          type: Database["public"]["Enums"]["question_type"];
+          title: string;
+          description?: string | null;
+          required?: boolean;
+          position?: number;
+          category?: string | null;
+          is_scored?: boolean;
+          weight?: number;
+          validation?: Json;
+          requires_document?: boolean;
+          document_hint?: string | null;
+          visible_if_question_id?: string | null;
+          visible_if_operator?: string | null;
+          visible_if_value?: Json | null;
+        };
+        Update: {
+          section_id?: string;
+          type?: Database["public"]["Enums"]["question_type"];
+          title?: string;
+          description?: string | null;
+          required?: boolean;
+          position?: number;
+          category?: string | null;
+          is_scored?: boolean;
+          weight?: number;
+          validation?: Json;
+          requires_document?: boolean;
+          document_hint?: string | null;
+          visible_if_question_id?: string | null;
+          visible_if_operator?: string | null;
+          visible_if_value?: Json | null;
+        };
+        Relationships: [];
+      };
+      questionnaire_options: {
+        Row: {
+          id: string;
+          organization_id: string;
+          version_id: string;
+          question_id: string;
+          label: string;
+          value: string;
+          position: number;
+          risk_score: number;
+          is_critical: boolean;
+          requires_document: boolean;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
+      questionnaire_assessments: {
+        Row: {
+          id: string;
+          organization_id: string;
+          third_party_id: string;
+          questionnaire_id: string;
+          version_id: string;
+          status: Database["public"]["Enums"]["assessment_status"];
+          submitted_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          third_party_id: string;
+          questionnaire_id: string;
+          version_id: string;
+        };
+        Update: { status?: Database["public"]["Enums"]["assessment_status"] };
+        Relationships: [];
+      };
+      questionnaire_answers: {
+        Row: {
+          id: string;
+          organization_id: string;
+          assessment_id: string;
+          version_id: string;
+          question_id: string;
+          value: Json | null;
+          document_id: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          assessment_id: string;
+          version_id: string;
+          question_id: string;
+          value?: Json | null;
+          document_id?: string | null;
+        };
+        Update: { value?: Json | null; document_id?: string | null };
+        Relationships: [];
+      };
       third_party_users: {
         Row: { third_party_id: string; organization_id: string; user_id: string } & Timestamps;
         Insert: { third_party_id: string; organization_id: string; user_id: string };
@@ -726,6 +917,19 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      questionnaire_version_problems: { Args: { p_version: string }; Returns: string[] };
+      replace_question_options: {
+        Args: { p_question: string; p_options: Json };
+        Returns: undefined;
+      };
+      reorder_questionnaire_items: {
+        Args: { p_kind: string; p_ids: string[] };
+        Returns: undefined;
+      };
+      clone_questionnaire_version: {
+        Args: { p_source: string; p_target_questionnaire: string; p_notes?: string | null };
+        Returns: string;
+      };
       find_third_party_duplicates: {
         Args: {
           p_org: string;
@@ -864,6 +1068,21 @@ export type Database = {
       person_type: "natural" | "legal";
       related_person_role: "legal_representative" | "shareholder" | "beneficial_owner";
       action_plan_status: "open" | "in_progress" | "completed" | "cancelled";
+      questionnaire_version_status: "draft" | "published" | "archived";
+      assessment_status: "in_progress" | "submitted";
+      question_type:
+        | "short_text"
+        | "long_text"
+        | "single_choice"
+        | "multiple_choice"
+        | "dropdown"
+        | "yes_no"
+        | "number"
+        | "date"
+        | "email"
+        | "file"
+        | "shareholders_table"
+        | "representatives_table";
     };
     CompositeTypes: { [_ in never]: never };
   };
