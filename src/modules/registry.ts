@@ -170,6 +170,38 @@ export const MODULES: readonly ModuleDefinition[] = [
     },
   },
   {
+    key: "risk_engine",
+    name: "Evaluación de riesgos",
+    description:
+      "Motor configurable de calificación de riesgo: metodología versionada por empresa, resultado explicable y aprobación justificada del oficial de cumplimiento.",
+    icon: "activity",
+    route: "riesgo",
+    version: "0.1.0",
+    availability: "available",
+    dependencies: ["questionnaires"],
+    permissions: ["risk.view", "risk.edit", "risk.approve", "risk.admin"],
+    isCore: false,
+    sortOrder: 25,
+    folder: "risk",
+    menu: {
+      section: "Debida diligencia",
+      items: [
+        {
+          title: "Evaluaciones de riesgo",
+          path: "riesgo",
+          icon: "activity",
+          permission: "risk.view",
+        },
+        {
+          title: "Metodología de riesgo",
+          path: "riesgo/metodologia",
+          icon: "settings",
+          permission: "risk.view",
+        },
+      ],
+    },
+  },
+  {
     key: "reports",
     name: "Reportes y tableros",
     description: "Indicadores y reportes del programa de cumplimiento.",

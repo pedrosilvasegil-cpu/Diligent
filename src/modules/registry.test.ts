@@ -35,23 +35,27 @@ function parseSeeds(): Map<string, Seed> {
       permissions: list(m[6] ?? ""),
     });
   }
-  const inserts = sql.matchAll(
-    /\('([a-z_]+)', '[^']*', '[^']*',\s+(?:true|false), \d+, '([a-z-]+)', '([a-z0-9-]+)', '([\d.]+)', '([a-z_]+)', (?:array\[([^\]]*)\]|'\{\}'), (?:array\[([^\]]*)\]|'\{\}')\)/g,
-  );
-  for (const m of inserts) {
-    seeds.set(m[1] as string, {
-      icon: m[2] as string,
-      route: m[3] as string,
-      version: m[4] as string,
-      availability: m[5] as string,
-      dependencies: list(m[6] ?? ""),
-      permissions: list(m[7] ?? ""),
-    });
-  }
+  const insertRe =
+    /\('([a-z_]+)', '[^']*',\s+'[^']*',\s+(?:true|false), \d+, '([a-z-]+)', '([a-z0-9-]+)', '([\d.]+)', '([a-z_]+)', (?:array\[([^\]]*)\]|'\{\}'),\s+(?:array\[([^\]]*)\]|'\{\}')\)/g;
+  const addInserts = (text: string) => {
+    for (const m of text.matchAll(insertRe)) {
+      seeds.set(m[1] as string, {
+        icon: m[2] as string,
+        route: m[3] as string,
+        version: m[4] as string,
+        availability: m[5] as string,
+        dependencies: list(m[6] ?? ""),
+        permissions: list(m[7] ?? ""),
+      });
+    }
+  };
+  addInserts(sql);
   // Migraciones posteriores que suben la versión o la descripción de un módulo.
   for (const file of readdirSync(join(root, "supabase/migrations")).sort()) {
     if (file <= "20261202000900_module_catalog.sql") continue;
     const later = readFileSync(join(root, "supabase/migrations", file), "utf8");
+    // Módulos nuevos sembrados por migraciones posteriores.
+    addInserts(later.match(/insert into public\.modules[^;]*;/g)?.join("\n") ?? "");
     for (const m of later.matchAll(
       /update public\.modules set[^;]*?version = '([\d.]+)'[^;]*?where key = '([a-z_]+)'/g,
     )) {
@@ -143,6 +147,15 @@ describe("registro de módulos", () => {
     for (const p of ["page.tsx", "nuevo/page.tsx", "[id]/page.tsx"]) {
       const text = readFileSync(join(base, p), "utf8");
       expect(text, p).toContain('requireModule(ctx, "questionnaires")');
+      expect(text, p).toContain("requirePermission(ctx");
+    }
+  });
+
+  it("todas las pantallas del motor de riesgo verifican que está activo y el permiso", () => {
+    const base = join(root, "src/app/empresa/[slug]/riesgo");
+    for (const p of ["page.tsx", "metodologia/page.tsx", "evaluaciones/[id]/page.tsx"]) {
+      const text = readFileSync(join(base, p), "utf8");
+      expect(text, p).toContain('requireModule(ctx, "risk_engine")');
       expect(text, p).toContain("requirePermission(ctx");
     }
   });

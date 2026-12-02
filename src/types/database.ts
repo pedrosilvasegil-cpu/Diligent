@@ -851,6 +851,7 @@ export type Database = {
           question_id: string;
           value: Json | null;
           document_id: string | null;
+          not_applicable: boolean;
           updated_at: string;
         };
         Insert: {
@@ -861,8 +862,75 @@ export type Database = {
           question_id: string;
           value?: Json | null;
           document_id?: string | null;
+          not_applicable?: boolean;
         };
-        Update: { value?: Json | null; document_id?: string | null };
+        Update: { value?: Json | null; document_id?: string | null; not_applicable?: boolean };
+        Relationships: [];
+      };
+      risk_methodology_versions: {
+        Row: {
+          id: string;
+          organization_id: string;
+          version_number: number;
+          status: Database["public"]["Enums"]["questionnaire_version_status"];
+          config: Json;
+          change_notes: string | null;
+          published_at: string | null;
+          published_by: string | null;
+          archived_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          version_number: number;
+          config: Json;
+          change_notes?: string | null;
+        };
+        Update: {
+          status?: Database["public"]["Enums"]["questionnaire_version_status"];
+          config?: Json;
+          change_notes?: string | null;
+        };
+        Relationships: [];
+      };
+      risk_results: {
+        Row: {
+          id: string;
+          organization_id: string;
+          assessment_id: string;
+          third_party_id: string;
+          methodology_version_id: string;
+          questionnaire_version_id: string;
+          config_snapshot: Json;
+          inputs: Json;
+          detail: Json;
+          auto_score: number;
+          auto_level: string;
+          approved_level: string | null;
+          adjusted: boolean;
+          adjustment_justification: string | null;
+          approved_by: string | null;
+          approved_at: string | null;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          assessment_id: string;
+          third_party_id: string;
+          methodology_version_id: string;
+          questionnaire_version_id: string;
+          config_snapshot: Json;
+          inputs: Json;
+          detail: Json;
+          auto_score: number;
+          auto_level: string;
+        };
+        Update: never;
         Relationships: [];
       };
       third_party_users: {
@@ -918,6 +986,13 @@ export type Database = {
     Views: { [_ in never]: never };
     Functions: {
       questionnaire_version_problems: { Args: { p_version: string }; Returns: string[] };
+      risk_level_for_score: { Args: { config: Json; score: number }; Returns: string };
+      risk_level_index: { Args: { config: Json; level: string }; Returns: number | null };
+      risk_config_problems: { Args: { config: Json }; Returns: string[] };
+      approve_risk_result: {
+        Args: { p_result: string; p_level: string; p_justification?: string };
+        Returns: undefined;
+      };
       replace_question_options: {
         Args: { p_question: string; p_options: Json };
         Returns: undefined;

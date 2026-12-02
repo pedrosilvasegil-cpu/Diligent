@@ -63,6 +63,14 @@
 - [x] Versiones inmutables (borrador, publicado, archivado) y evaluaciones ligadas a su versión
 - [x] Reordenamiento, vista previa e historial de versiones
 
+## Etapa 0.11 — Motor de evaluación de riesgos ✅ (v0.8.0)
+
+- [x] Metodología por empresa, versionada e inmutable al publicar
+- [x] Puntajes, ponderaciones por pregunta y categoría, niveles y umbrales personalizables
+- [x] Factores por país, actividad, tipo de tercero y hallazgos; alertas críticas y reglas de elevación
+- [x] Resultado explicable, con metodología e insumos conservados
+- [x] Ajuste justificado del oficial de cumplimiento conservando el resultado automático
+
 ## Etapa 1 — Debida diligencia de terceros (MVP de negocio)
 
 - [x] Ficha del tercero: datos, contactos, historial y documentos
@@ -71,7 +79,7 @@
 - [x] Cuestionarios configurables por empresa (plantillas, secciones, preguntas, versiones)
 - [ ] Respuesta de cuestionarios desde el portal de terceros
 - [ ] Flujo de estados: borrador → en revisión → aprobado / rechazado, con comentarios
-- [ ] Matriz de riesgo configurable y cálculo de nivel de riesgo
+- [x] Matriz de riesgo configurable y cálculo de nivel de riesgo (motor v0.8.0)
 - [ ] Notificaciones por correo (solicitudes, vencimientos, aprobaciones)
 
 ## Etapa 2 — Operación y gobierno

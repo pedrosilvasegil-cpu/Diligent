@@ -98,6 +98,15 @@ Estados de cuenta: `invited → active ⇄ blocked / inactive`. El superadminist
 Además cada membresía conserva su estado por organización (`invited`, `active`, `disabled`) gestionado por los
 administradores de la empresa.
 
+### Motor de evaluación de riesgos (v0.8.0)
+
+`src/modules/risk`: `config.ts` (tipos de la metodología, validación —incluye reglas contradictorias— y formato
+de texto del editor), `engine.ts` (`computeRisk`: función pura y determinista), `schemas.ts`, `queries.ts`,
+`actions.ts` y componentes. El cálculo se ejecuta **en el servidor** (Server Action) con la metodología publicada de
+la empresa y el resultado se guarda con la metodología, los insumos y el detalle. La base de datos valida la
+integridad (snapshot, coherencia de nivel, inmutabilidad, aprobación con permiso). La página del resultado recalcula
+con lo guardado y avisa si no coincide. Rutas bajo `/empresa/[slug]/riesgo`.
+
 ### Constructor de cuestionarios (v0.7.0)
 
 `src/modules/questionnaires`: `engine.ts` (motor puro: condiciones, validación, documentación, alertas, puntaje;

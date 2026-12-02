@@ -56,6 +56,15 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
   publicadas y archivadas son inmutables en la base de datos (secciones, preguntas y opciones), no se eliminan y no
   se pueden reabrir. Las evaluaciones guardan la versión usada con claves compuestas, por lo que ni una respuesta puede
   apuntar a otra versión ni una versión con evaluaciones puede borrarse. Todo con `organization_id`, RLS y auditoría.
+- **Motor de riesgo (v0.8.0)**: el cálculo se ejecuta en el servidor. `risk.view/edit/approve/admin`: editar el
+  borrador exige `risk.edit`, publicar `risk.admin` y aprobar `risk.approve` (oficial de cumplimiento y administrador).
+  Los resultados guardan la metodología usada (`config_snapshot`, verificada contra la versión publicada), no se
+  modifican ni se eliminan; la calificación final solo cambia con `approve_risk_result` y justificación, conservando el
+  resultado automático. **Riesgo residual**: el puntaje numérico lo calcula el servidor de aplicaciones, de modo que
+  un evaluador con acceso directo a la API podría insertar un puntaje falso (la base valida coherencia de nivel e
+  integridad de la metodología, no recalcula). Se mitiga con la aprobación obligatoria del oficial, la auditoría de
+  cada inserción y el recálculo de verificación en la pantalla del resultado. No se usa la clave de servicio para
+  datos de negocio.
 - **Logos**: bucket privado, tipo verificado por firma (PNG/JPEG/WebP; se rechaza SVG por riesgo de scripts), 2 MB,
   URL firmada de 1 hora generada en el servidor.
 - **Exportaciones CSV**: exigen `audit.export` / `third_parties.export`, neutralizan fórmulas (`=`, `+`, `-`, `@`)
