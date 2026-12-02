@@ -10,31 +10,35 @@ import { idleState } from "@/lib/action-result";
 import type { Tables } from "@/types/database";
 import { updateOrganizationSettings } from "../actions";
 
-const TIMEZONES = [
-  "America/Bogota",
-  "America/Mexico_City",
-  "America/Lima",
-  "America/Santiago",
-  "America/Argentina/Buenos_Aires",
-  "America/Caracas",
-  "America/Guayaquil",
-  "America/Panama",
-  "America/New_York",
-  "Europe/Madrid",
-  "UTC",
+const MONTHS = [
+  "Enero",
+  "Febrero",
+  "Marzo",
+  "Abril",
+  "Mayo",
+  "Junio",
+  "Julio",
+  "Agosto",
+  "Septiembre",
+  "Octubre",
+  "Noviembre",
+  "Diciembre",
 ];
 
 export function OrganizationSettingsForm({
   slug,
   settings,
+  timezones,
 }: {
   slug: string;
   settings: Tables<"organization_settings">;
+  /** Zonas horarias IANA disponibles (las calcula el servidor). */
+  timezones: string[];
 }) {
   const [state, action] = useActionState(updateOrganizationSettings.bind(null, slug), idleState);
-  const timezones = TIMEZONES.includes(settings.timezone)
-    ? TIMEZONES
-    : [settings.timezone, ...TIMEZONES];
+  const zones = timezones.includes(settings.timezone)
+    ? timezones
+    : [settings.timezone, ...timezones];
   return (
     <form action={action} className="space-y-4" noValidate>
       <FormMessage state={state} />
@@ -42,9 +46,44 @@ export function OrganizationSettingsForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField id="timezone" label="Zona horaria" errors={fieldErrors(state, "timezone")}>
           <NativeSelect name="timezone" defaultValue={settings.timezone}>
-            {timezones.map((tz) => (
+            {zones.map((tz) => (
               <option key={tz} value={tz}>
                 {tz}
+              </option>
+            ))}
+          </NativeSelect>
+        </FormField>
+        <FormField
+          id="dateFormat"
+          label="Formato de fecha"
+          errors={fieldErrors(state, "dateFormat")}
+        >
+          <NativeSelect name="dateFormat" defaultValue={settings.date_format}>
+            <option value="dd/MM/yyyy">dd/mm/aaaa</option>
+            <option value="MM/dd/yyyy">mm/dd/aaaa</option>
+            <option value="yyyy-MM-dd">aaaa-mm-dd</option>
+          </NativeSelect>
+        </FormField>
+        <FormField id="currency" label="Moneda (ISO 4217)" errors={fieldErrors(state, "currency")}>
+          <Input
+            name="currency"
+            defaultValue={settings.currency}
+            maxLength={3}
+            className="uppercase"
+          />
+        </FormField>
+        <FormField
+          id="fiscalYearStartMonth"
+          label="Inicio del año fiscal"
+          errors={fieldErrors(state, "fiscalYearStartMonth")}
+        >
+          <NativeSelect
+            name="fiscalYearStartMonth"
+            defaultValue={String(settings.fiscal_year_start_month)}
+          >
+            {MONTHS.map((name, i) => (
+              <option key={name} value={i + 1}>
+                {name}
               </option>
             ))}
           </NativeSelect>

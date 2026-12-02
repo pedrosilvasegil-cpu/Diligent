@@ -6,7 +6,7 @@ describe("filterNavigation", () => {
     s.flatMap((x) => x.items.map((i) => i.title));
 
   it("muestra solo opciones permitidas y de módulos activos", () => {
-    const result = filterNavigation(sections, (p) => p === "third_parties.read", [
+    const result = filterNavigation(sections, (p) => p === "third_parties.view", [
       "third_party_dd",
     ]);
     expect(titles(result)).toEqual(["Inicio", "Terceros"]);

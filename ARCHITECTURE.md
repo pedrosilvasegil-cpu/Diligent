@@ -98,6 +98,17 @@ Estados de cuenta: `invited → active ⇄ blocked / inactive`. El superadminist
 Además cada membresía conserva su estado por organización (`invited`, `active`, `disabled`) gestionado por los
 administradores de la empresa.
 
+### Portal empresarial (v0.4.0)
+
+- **Permisos**: `src/lib/auth/permissions.ts` define la matriz módulo × acción (`PERMISSION_MATRIX`) y
+  `PermissionSet`. La base de datos es la fuente de verdad (`permissions`, `system_role_definitions()`).
+- **Contexto**: `getOrgContext(slug)` devuelve empresa, permisos, módulos activos y la clave de rol del usuario.
+  El layout `/empresa/[slug]` arma el menú (permisos + módulos), el logo y el selector de empresa
+  (`OrganizationSwitcher`, que solo navega: la pertenencia se reverifica en cada petición).
+- **Módulos nuevos**: `structure` (unidades, áreas), `roles` (editor de matriz y acciones) y ampliaciones de
+  `members` (unidades, ficha con actividad, roles asignables `assignableRoles`) y `organizations` (logo, preferencias).
+- **Rutas API**: `…/auditoria/exportar` y `…/terceros/exportar` (CSV) verifican el permiso en el servidor.
+
 ### Módulo de superadministrador
 
 Ubicación: `src/app/admin` (rutas), `src/modules/organizations` (acciones, consultas, componentes). El layout exige
@@ -123,10 +134,10 @@ vuelve a verificar con RLS y triggers.
 
 ## Módulos
 
-| Clave (`modules.key`) | Carpeta                                     | Estado                                     |
-| --------------------- | ------------------------------------------- | ------------------------------------------ |
-| `core`                | `organizations`, `members`, `audit`, `auth` | Base disponible                            |
-| `third_party_dd`      | `third-parties`                             | Registro básico; flujo completo en roadmap |
+| Clave (`modules.key`) | Carpeta                                                           | Estado                                     |
+| --------------------- | ----------------------------------------------------------------- | ------------------------------------------ |
+| `core`                | `organizations`, `members`, `roles`, `structure`, `audit`, `auth` | Base disponible                            |
+| `third_party_dd`      | `third-parties`                                                   | Registro básico; flujo completo en roadmap |
 
 Plantilla de un módulo: `schemas.ts` (Zod, sin servidor) · `queries.ts` (lecturas `server-only`) ·
 `service.ts` (reglas compartidas) · `actions.ts` (`"use server"`) · `components/` (UI).

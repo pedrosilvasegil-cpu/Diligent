@@ -34,6 +34,14 @@
 - [x] Confidencialidad: el superadministrador no accede a terceros ni documentos de clientes
 - [x] Tablas con búsqueda, filtros, orden y paginación; pruebas con dos empresas ficticias
 
+## Etapa 0.7 — Portal empresarial ✅ (v0.4.0)
+
+- [x] Configuración de la empresa (razón social, nombre comercial, RUC, logo, país, zona horaria, preferencias)
+- [x] Unidades de negocio, áreas y departamentos; asociación de usuarios a unidades
+- [x] Usuarios: invitar, asignar rol, activar/desactivar, actividad
+- [x] RBAC granular módulo × acción y roles personalizados sin permisos de plataforma
+- [x] Selector de empresa, exportación CSV y pruebas de aislamiento entre dos empresas
+
 ## Etapa 1 — Debida diligencia de terceros (MVP de negocio)
 
 - [ ] Ficha del tercero: datos, contactos, historial y documentos
@@ -47,7 +55,6 @@
 
 ## Etapa 2 — Operación y gobierno
 
-- [ ] Roles personalizados desde la interfaz (crear/editar permisos)
 - [ ] Vencimiento de documentos y re-evaluaciones periódicas (tareas programadas)
 - [ ] Consulta en listas restrictivas / sanciones (integración con proveedor externo)
 - [ ] Reportes y exportación (CSV/PDF) con registro en auditoría

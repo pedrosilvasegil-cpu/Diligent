@@ -35,6 +35,16 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 - **Autorización en dos capas**: servidor (`getOrgContext`, `assertPermission`, `assertPlatformAdmin`)
   y base de datos (RLS + funciones `SECURITY DEFINER` con `search_path` vacío).
 - **Mínimo privilegio**: registro público deshabilitado; altas solo por invitación; superadmins solo por SQL.
+- **RBAC granular y anti-escalada (v0.4.0)**: permisos `módulo.acción`; los permisos de plataforma son no
+  asignables; nadie otorga, edita, elimina ni asigna roles con permisos que no posee (`validate_role_permissions`,
+  `guard_system_roles`, `guard_membership_change`). Evaluar y aprobar terceros tienen permiso propio.
+- **Control de acceso en tres puntos**: interfaz (menú y botones según permisos), servidor (`assertPermission` en
+  acciones y rutas de exportación, consultas siempre acotadas por la empresa del espacio) y base de datos (RLS y
+  triggers). Un ID, un slug o una URL de otra empresa responde 404/«no existe» y no escribe nada.
+- **Logos**: bucket privado, tipo verificado por firma (PNG/JPEG/WebP; se rechaza SVG por riesgo de scripts), 2 MB,
+  URL firmada de 1 hora generada en el servidor.
+- **Exportaciones CSV**: exigen `audit.export` / `third_parties.export`, neutralizan fórmulas (`=`, `+`, `-`, `@`)
+  y quedan registradas en la auditoría.
 - **Superadministrador sin acceso automático al contenido**: administra empresas, usuarios, módulos, límites y
   suspensiones, pero no ve terceros, documentos ni archivos. Sus operaciones quedan en la auditoría (`organizations.*`,
   `organization_modules.*`, `memberships.*`). Si una investigación requiere acceso al contenido, debe hacerse con una
@@ -93,6 +103,9 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 6. Revise `npm audit` antes de cada versión.
 
 ## Pendientes conocidos
+
+- Alcance por unidad de negocio: hoy la asociación usuario–unidad es informativa; filtrar datos de negocio por unidad llega con la debida diligencia (Etapa 1).
+- Protección de «último propietario»: evitar que una empresa se quede sin propietario/administrador activo.
 
 - Códigos de recuperación de MFA autogestionados (hoy los restablece un superadministrador).
 - MFA con WebAuthn / llaves de seguridad (hoy solo TOTP).

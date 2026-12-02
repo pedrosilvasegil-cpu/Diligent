@@ -18,7 +18,7 @@ export async function createThirdParty(
     formDataToObject(formData),
     async (input) => {
       const ctx = await getOrgContext(slug);
-      assertPermission(ctx, "third_parties.manage");
+      assertPermission(ctx, "third_parties.create");
       if (!ctx.enabledModules.includes("third_party_dd")) {
         throw new ForbiddenError(
           "El módulo de debida diligencia no está activo para esta empresa.",

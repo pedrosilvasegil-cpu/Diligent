@@ -3,7 +3,9 @@
 Plataforma web **SaaS B2B multiempresa** para la gestión del cumplimiento empresarial. Su primer
 producto es la **gestión integral de debida diligencia de terceros** (proveedores, clientes, aliados).
 
-Esta versión (0.3.0) suma el **módulo de superadministrador** (panel, empresas, límites, suspensión) al
+Esta versión (0.4.0) suma el **portal empresarial** (configuración de la empresa, estructura organizacional,
+usuarios, RBAC granular con roles personalizados y selector de empresa) al **módulo de superadministrador**
+(panel, empresas, límites, suspensión), al
 **módulo de autenticación y seguridad** (MFA, estados de cuenta, sesiones
 con expiración, bloqueo por intentos y eventos de acceso) a la **base técnica**: arquitectura de monolito
 modular, aislamiento multiempresa con RLS, roles y permisos, auditoría, los tres entornos de la plataforma y
@@ -35,6 +37,18 @@ la documentación. Los flujos de negocio completos se construyen en las siguient
 | Panel de superadministrador | `/admin`                   | Operadores de la plataforma (`platform_admins`) |
 | Portal empresarial          | `/empresa/<identificador>` | Usuarios de cada empresa cliente, según su rol  |
 | Portal externo de terceros  | `/portal`                  | Personal de los terceros evaluados              |
+
+### Portal empresarial (v0.4.0)
+
+| Sección          | Ruta                               | Permiso mínimo       |
+| ---------------- | ---------------------------------- | -------------------- |
+| Configuración    | `/empresa/<id>/configuracion`      | `organization.view`  |
+| Unidades y áreas | `/empresa/<id>/estructura`         | `org_structure.view` |
+| Usuarios         | `/empresa/<id>/usuarios` (y ficha) | `members.view`       |
+| Roles y permisos | `/empresa/<id>/roles`              | `roles.view`         |
+| Auditoría        | `/empresa/<id>/auditoria`          | `audit.view`         |
+
+Los usuarios con acceso a varias empresas ven un selector «Cambiar empresa» en la barra superior.
 
 Tras iniciar sesión, `/inicio` muestra los espacios disponibles para el usuario (o redirige si solo hay uno).
 

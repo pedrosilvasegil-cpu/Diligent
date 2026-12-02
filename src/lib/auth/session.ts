@@ -57,6 +57,8 @@ export interface OrgContext {
   permissions: PermissionSet;
   enabledModules: string[];
   userId: string;
+  /** Clave del rol del usuario en esta empresa (null para el superadministrador). */
+  roleKey: string | null;
 }
 
 /** Organizaciones activas a las que pertenece el usuario actual. */
@@ -91,13 +93,19 @@ export const getOrgContext = cache(async (slug: string): Promise<OrgContext> => 
     .maybeSingle();
   if (!organization) notFound();
 
-  const [{ data: permissions }, { data: modules }] = await Promise.all([
+  const [{ data: permissions }, { data: modules }, { data: membership }] = await Promise.all([
     supabase.rpc("my_org_permissions", { org_id: organization.id }),
     supabase
       .from("organization_modules")
       .select("module_key")
       .eq("organization_id", organization.id)
       .eq("enabled", true),
+    supabase
+      .from("memberships")
+      .select("role:roles!inner(key)")
+      .eq("organization_id", organization.id)
+      .eq("user_id", user.id)
+      .maybeSingle(),
   ]);
 
   return {
@@ -105,6 +113,7 @@ export const getOrgContext = cache(async (slug: string): Promise<OrgContext> => 
     permissions: new PermissionSet(permissions ?? []),
     enabledModules: (modules ?? []).map((m) => m.module_key),
     userId: user.id,
+    roleKey: membership?.role.key ?? null,
   };
 });
 

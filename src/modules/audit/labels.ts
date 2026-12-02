@@ -6,6 +6,7 @@ const ACTION_LABELS: Record<string, string> = {
   sign_in: "Inicio de sesión",
   password_changed: "Cambio de contraseña",
   invited: "Invitación",
+  exported: "Exportación",
 };
 
 const ENTITY_LABELS: Record<string, string> = {
@@ -17,6 +18,10 @@ const ENTITY_LABELS: Record<string, string> = {
   third_parties: "Tercero",
   third_party_users: "Usuario de tercero",
   documents: "Documento",
+  business_units: "Unidad de negocio",
+  areas: "Área o departamento",
+  membership_business_units: "Unidad del usuario",
+  audit: "Auditoría",
   members: "Usuarios",
   auth: "Autenticación",
   user: "Usuario",

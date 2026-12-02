@@ -136,3 +136,11 @@ export async function getPlatformDashboard(): Promise<PlatformDashboard> {
     storageBytes: n("storage_bytes"),
   };
 }
+
+/** URL firmada (1 h) del logo de la empresa; el bucket es privado. Solo la genera el servidor. */
+export async function getOrganizationLogoUrl(logoPath: string | null): Promise<string | null> {
+  if (!logoPath) return null;
+  const supabase = await createClient();
+  const { data } = await supabase.storage.from("org-logos").createSignedUrl(logoPath, 3600);
+  return data?.signedUrl ?? null;
+}

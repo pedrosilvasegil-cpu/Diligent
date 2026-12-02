@@ -16,6 +16,10 @@ interface AppShellProps {
   navigation: NavSection[];
   user: { name: string | null; email: string };
   badge?: React.ReactNode;
+  /** Logo de la empresa para el menú lateral. */
+  logoUrl?: string | null;
+  /** Controles junto al nombre del contexto (p. ej. selector de organización). */
+  headerSlot?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -23,13 +27,22 @@ interface AppShellProps {
  * Estructura común de los tres entornos: menú lateral fijo en escritorio,
  * menú deslizable en móvil y barra superior con el usuario.
  */
-export function AppShell({ context, homeHref, navigation, user, badge, children }: AppShellProps) {
+export function AppShell({
+  context,
+  homeHref,
+  navigation,
+  user,
+  badge,
+  logoUrl,
+  headerSlot,
+  children,
+}: AppShellProps) {
   const [open, setOpen] = useState(false);
 
   const sidebar = (onNavigate?: () => void) => (
     <div className="bg-sidebar flex h-full flex-col">
       <div className="border-sidebar-border flex h-16 items-center border-b px-5">
-        <Brand href={homeHref} subtitle={context} />
+        <Brand href={homeHref} subtitle={context} logoUrl={logoUrl} />
       </div>
       <SidebarNav sections={navigation} onNavigate={onNavigate} />
       <div className="border-sidebar-border text-sidebar-muted border-t px-5 py-3 text-[11px]">
@@ -61,6 +74,7 @@ export function AppShell({ context, homeHref, navigation, user, badge, children 
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="text-navy-900 truncate text-sm font-semibold">{context}</span>
             {badge}
+            {headerSlot}
           </div>
           <UserMenu name={user.name} email={user.email} />
         </header>

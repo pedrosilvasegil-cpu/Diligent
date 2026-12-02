@@ -70,9 +70,30 @@ export type Database = {
         Relationships: [];
       };
       permissions: {
-        Row: { key: string; description: string };
-        Insert: { key: string; description: string };
-        Update: { key?: string; description?: string };
+        Row: {
+          key: string;
+          description: string;
+          module: string;
+          action: string;
+          assignable: boolean;
+          sort_order: number;
+        };
+        Insert: {
+          key: string;
+          description: string;
+          module: string;
+          action: string;
+          assignable?: boolean;
+          sort_order?: number;
+        };
+        Update: {
+          key?: string;
+          description?: string;
+          module?: string;
+          action?: string;
+          assignable?: boolean;
+          sort_order?: number;
+        };
         Relationships: [];
       };
       organizations: {
@@ -82,6 +103,8 @@ export type Database = {
           slug: string;
           legal_name: string | null;
           tax_id: string | null;
+          tax_id_type: string | null;
+          logo_path: string | null;
           country: string | null;
           status: Database["public"]["Enums"]["organization_status"];
           max_users: number | null;
@@ -99,6 +122,8 @@ export type Database = {
           slug: string;
           legal_name?: string | null;
           tax_id?: string | null;
+          tax_id_type?: string | null;
+          logo_path?: string | null;
           country?: string | null;
           status?: Database["public"]["Enums"]["organization_status"];
           max_users?: number | null;
@@ -110,6 +135,8 @@ export type Database = {
           slug?: string;
           legal_name?: string | null;
           tax_id?: string | null;
+          tax_id_type?: string | null;
+          logo_path?: string | null;
           country?: string | null;
           status?: Database["public"]["Enums"]["organization_status"];
           max_users?: number | null;
@@ -127,6 +154,89 @@ export type Database = {
           },
         ];
       };
+      business_units: {
+        Row: {
+          id: string;
+          organization_id: string;
+          name: string;
+          code: string | null;
+          description: string | null;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          name: string;
+          code?: string | null;
+          description?: string | null;
+          is_active?: boolean;
+        };
+        Update: {
+          name?: string;
+          code?: string | null;
+          description?: string | null;
+          is_active?: boolean;
+        };
+        Relationships: [];
+      };
+      areas: {
+        Row: {
+          id: string;
+          organization_id: string;
+          kind: Database["public"]["Enums"]["area_kind"];
+          name: string;
+          code: string | null;
+          description: string | null;
+          business_unit_id: string | null;
+          parent_id: string | null;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          kind?: Database["public"]["Enums"]["area_kind"];
+          name: string;
+          code?: string | null;
+          description?: string | null;
+          business_unit_id?: string | null;
+          parent_id?: string | null;
+          is_active?: boolean;
+        };
+        Update: {
+          kind?: Database["public"]["Enums"]["area_kind"];
+          name?: string;
+          code?: string | null;
+          description?: string | null;
+          business_unit_id?: string | null;
+          parent_id?: string | null;
+          is_active?: boolean;
+        };
+        Relationships: [];
+      };
+      membership_business_units: {
+        Row: {
+          id: string;
+          organization_id: string;
+          membership_id: string;
+          business_unit_id: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          membership_id: string;
+          business_unit_id: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       organization_settings: {
         Row: {
           organization_id: string;
@@ -134,6 +244,9 @@ export type Database = {
           timezone: string;
           primary_color: string | null;
           require_mfa: boolean;
+          date_format: string;
+          currency: string;
+          fiscal_year_start_month: number;
           settings: Json;
           updated_at: string;
         };
@@ -143,6 +256,9 @@ export type Database = {
           timezone?: string;
           primary_color?: string | null;
           require_mfa?: boolean;
+          date_format?: string;
+          currency?: string;
+          fiscal_year_start_month?: number;
           settings?: Json;
         };
         Update: {
@@ -150,6 +266,9 @@ export type Database = {
           timezone?: string;
           primary_color?: string | null;
           require_mfa?: boolean;
+          date_format?: string;
+          currency?: string;
+          fiscal_year_start_month?: number;
           settings?: Json;
         };
         Relationships: [];
@@ -301,6 +420,8 @@ export type Database = {
           organization_id: string;
           name: string;
           tax_id?: string | null;
+          tax_id_type?: string | null;
+          logo_path?: string | null;
           country?: string | null;
           category?: string | null;
           contact_email?: string | null;
@@ -310,6 +431,8 @@ export type Database = {
         Update: {
           name?: string;
           tax_id?: string | null;
+          tax_id_type?: string | null;
+          logo_path?: string | null;
           country?: string | null;
           category?: string | null;
           contact_email?: string | null;
@@ -472,6 +595,7 @@ export type Database = {
         | "mfa_failed"
         | "mfa_reset"
         | "account_status_changed";
+      area_kind: "area" | "department";
       organization_status: "active" | "suspended";
       membership_status: "invited" | "active" | "disabled";
       third_party_status: "draft" | "in_review" | "approved" | "rejected" | "inactive";

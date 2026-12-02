@@ -11,7 +11,28 @@ export async function listMembers(organizationId: string) {
     .eq("organization_id", organizationId)
     .order("created_at");
   if (error) throw error;
+  const { data: links, error: linksError } = await supabase
+    .from("membership_business_units")
+    .select("membership_id, business_unit_id")
+    .eq("organization_id", organizationId);
+  if (linksError) throw linksError;
+  const { data: units, error: unitsError } = await supabase
+    .from("business_units")
+    .select("id, name")
+    .eq("organization_id", organizationId);
+  if (unitsError) throw unitsError;
+  const unitName = new Map((units ?? []).map((u) => [u.id, u.name]));
+  const unitsByMembership = new Map<string, string[]>();
+  for (const link of links ?? []) {
+    const name = unitName.get(link.business_unit_id);
+    if (name)
+      unitsByMembership.set(link.membership_id, [
+        ...(unitsByMembership.get(link.membership_id) ?? []),
+        name,
+      ]);
+  }
   return (data ?? []).map((m) => ({
+    units: unitsByMembership.get(m.id) ?? [],
     id: m.id,
     userId: m.user_id,
     status: m.status,
@@ -44,7 +65,33 @@ export async function listPermissionCatalog() {
   const { data, error } = await supabase
     .from("permissions")
     .select("key, description")
-    .order("key");
+    .eq("assignable", true)
+    .order("sort_order");
   if (error) throw error;
   return data ?? [];
+}
+
+/** Un usuario de la empresa. Filtra por organización: un ID de otra empresa no devuelve nada. */
+export async function getMember(organizationId: string, membershipId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("memberships")
+    .select(
+      "id, status, created_at, user_id, role_id, profile:profiles!memberships_user_id_fkey(email, full_name, status), role:roles!inner(id, key, name)",
+    )
+    .eq("organization_id", organizationId)
+    .eq("id", membershipId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return {
+    id: data.id,
+    userId: data.user_id,
+    status: data.status,
+    createdAt: data.created_at,
+    email: data.profile?.email ?? "",
+    fullName: data.profile?.full_name ?? null,
+    roleId: data.role.id,
+    roleName: data.role.name,
+  };
 }

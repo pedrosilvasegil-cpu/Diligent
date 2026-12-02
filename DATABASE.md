@@ -5,15 +5,16 @@ PostgreSQL gestionado por Supabase. El esquema se define **solo** mediante migra
 
 ## Migraciones
 
-| Archivo                                      | Contenido                                                                                                                                          |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `20261202000100_core_identity.sql`           | Utilidades, `profiles` (sincronizado con `auth.users`), `platform_admins`                                                                          |
-| `20261202000200_organizations_rbac.sql`      | Organizaciones, configuración, catálogo de módulos y permisos, roles, membresías, funciones de autorización, guardas y RLS                         |
-| `20261202000300_audit_log.sql`               | `audit_logs` inmutable, `log_audit_event()`, trigger genérico `audit_row_change()`                                                                 |
-| `20261202000400_third_parties_documents.sql` | `third_parties`, `third_party_users`, `documents`, bucket `documents` y políticas de Storage                                                       |
-| `20261202000500_auth_security.sql`           | Estado de cuenta, MFA y estado en RLS, `auth_events`, bloqueo por intentos, `set_account_status`, `require_mfa`                                    |
-| `20261202000600_superadmin_module.sql`       | Límites de usuarios y almacenamiento, administrador principal, suspensión con motivo, confidencialidad del superadministrador y métricas agregadas |
-| `20261202000700_hardening_grants_indexes.sql` | Revoca `EXECUTE` a `anon` (y a `authenticated` en funciones de trigger) y añade índices a claves foráneas (hallazgos de los advisors) |
+| Archivo                                       | Contenido                                                                                                                                                                                                                        |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261202000100_core_identity.sql`            | Utilidades, `profiles` (sincronizado con `auth.users`), `platform_admins`                                                                                                                                                        |
+| `20261202000200_organizations_rbac.sql`       | Organizaciones, configuración, catálogo de módulos y permisos, roles, membresías, funciones de autorización, guardas y RLS                                                                                                       |
+| `20261202000300_audit_log.sql`                | `audit_logs` inmutable, `log_audit_event()`, trigger genérico `audit_row_change()`                                                                                                                                               |
+| `20261202000400_third_parties_documents.sql`  | `third_parties`, `third_party_users`, `documents`, bucket `documents` y políticas de Storage                                                                                                                                     |
+| `20261202000500_auth_security.sql`            | Estado de cuenta, MFA y estado en RLS, `auth_events`, bloqueo por intentos, `set_account_status`, `require_mfa`                                                                                                                  |
+| `20261202000600_superadmin_module.sql`        | Límites de usuarios y almacenamiento, administrador principal, suspensión con motivo, confidencialidad del superadministrador y métricas agregadas                                                                               |
+| `20261202000700_hardening_grants_indexes.sql` | Revoca `EXECUTE` a `anon` (y a `authenticated` en funciones de trigger) y añade índices a claves foráneas (hallazgos de los advisors)                                                                                            |
+| `20261202000800_enterprise_portal_rbac.sql`   | Portal empresarial: catálogo de permisos `módulo.acción`, roles de sistema (`system_role_definitions`), anti-escalada, unidades de negocio, áreas, asociación usuario–unidad, logo y preferencias, flujo de terceros por permiso |
 
 Reglas:
 
@@ -42,23 +43,47 @@ permissions (catálogo global) ← roles.permissions[]
 | `organizations`                    | Empresas clientes (inquilinos)                 | `id` uuid + `slug` único, `status`, `max_users`, `max_storage_mb`, `primary_admin_id`, `suspended_at/reason` |
 | `organization_settings`            | Preferencias por empresa                       | `organization_id`                                                                                            |
 | `modules` / `organization_modules` | Catálogo de productos y activación por empresa | `(organization_id, module_key)`                                                                              |
-| `permissions`                      | Catálogo de permisos                           | `key` (`recurso.accion`)                                                                                     |
+| `permissions`                      | Catálogo de permisos                           | `key` = `módulo.acción`; `assignable=false` para permisos de plataforma                                      |
 | `roles`                            | Roles por empresa (sistema + personalizados)   | `(organization_id, key)` único; `(id, organization_id)` para FK compuestas                                   |
 | `memberships`                      | Usuario ↔ empresa ↔ rol                        | `(organization_id, user_id)` único; FK compuesta a `roles`                                                   |
 | `third_parties`                    | Terceros sujetos a debida diligencia           | `(organization_id, tax_id)` único                                                                            |
 | `third_party_users`                | Acceso de personas externas a un tercero       | `(third_party_id, user_id)`                                                                                  |
 | `documents`                        | Metadatos de archivos en Storage               | `storage_path` único con prefijo `{org}/{tercero\|org}/`                                                     |
+| `business_units`                   | Unidades de negocio de la empresa              | `(id, organization_id)`; nombre y código únicos por empresa                                                  |
+| `areas`                            | Áreas y departamentos (jerarquía de un nivel)  | FK compuestas a `business_units` y a sí misma; un departamento cuelga de un área                             |
+| `membership_business_units`        | Usuario ↔ unidad de negocio                    | FK compuestas a `memberships` y `business_units` (misma empresa)                                             |
 | `audit_logs`                       | Bitácora inmutable                             | `bigint identity`; índice `(organization_id, created_at desc)`                                               |
 
-### Roles de sistema (creados por `bootstrap_organization`)
+### Permisos (v0.4.0)
 
-| Rol                                          | Permisos                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------- |
-| `owner` Propietario                          | Todos                                                                     |
-| `admin` Administrador                        | Todos (no puede gestionar el rol Propietario)                             |
-| `compliance_officer` Oficial de cumplimiento | organization.read, members.read, audit.read, third_parties._, documents._ |
-| `analyst` Analista                           | organization.read, third_parties._, documents._                           |
-| `viewer` Consulta                            | organization.read, third_parties.read, documents.read                     |
+Catálogo `permissions`: clave `módulo.acción` con acciones `view`, `create`, `edit`, `delete`, `evaluate`,
+`approve`, `export` y `admin`. Solo existen las combinaciones útiles (matriz en `src/lib/auth/permissions.ts`,
+comparada con la migración por una prueba):
+
+| Módulo (`module`) | Acciones                                                               |
+| ----------------- | ---------------------------------------------------------------------- |
+| `organization`    | view, edit                                                             |
+| `org_structure`   | view, create, edit, delete                                             |
+| `members`         | view, create (invitar), edit (unidades), admin (rol y estado)          |
+| `roles`           | view, create, edit, delete                                             |
+| `audit`           | view, export                                                           |
+| `third_parties`   | view, create, edit, delete, evaluate, approve, export, admin           |
+| `documents`       | view, create, delete, export                                           |
+| `platform`        | `admin`, con `assignable = false`: ningún rol de empresa puede tenerlo |
+
+### Roles de sistema (`system_role_definitions()`, usada por `bootstrap_organization`)
+
+| Rol                                          | Alcance                                                                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner` Propietario                          | Todos los permisos asignables                                                                                                         |
+| `admin` Administrador empresarial            | Todos los permisos asignables (no gestiona el rol Propietario)                                                                        |
+| `compliance_officer` Oficial de cumplimiento | Terceros: ver, crear, editar, evaluar, aprobar, exportar, administrar; documentos; auditoría (ver y exportar); usuarios y roles (ver) |
+| `analyst` Analista de cumplimiento           | Terceros: ver, crear, editar, evaluar, exportar; documentos: ver, crear, exportar                                                     |
+| `approver` Aprobador                         | Terceros: ver y aprobar; documentos: ver                                                                                              |
+| `requester` Solicitante                      | Terceros: ver y crear; documentos: ver y crear                                                                                        |
+| `viewer` Auditor / consulta                  | Solo lectura y exportación, incluida la auditoría                                                                                     |
+
+Todos ven `organization.view` y `org_structure.view`. Los roles personalizados se crean desde la interfaz.
 
 ## Funciones de autorización
 
@@ -96,9 +121,16 @@ evalúe el usuario una sola vez por consulta.
 - `release_primary_admin`: si el administrador principal se desactiva, se elimina o deja de ser owner/admin, se libera el cargo.
 - `enforce_user_limit` (memberships) y `enforce_storage_limit` (documents): bloquean altas por encima del límite (`P0001`);
   deshabilitar un usuario libera cupo y reactivarlo lo vuelve a contar.
-- `guard_system_roles` / `guard_role_insert`: los roles de sistema son inmutables desde la aplicación.
-- `validate_role_permissions`: los permisos deben existir en el catálogo.
-- `guard_membership_change`: nadie modifica su propia membresía (salvo aceptar la invitación) y solo un propietario gestiona el rol Propietario.
+- `guard_system_roles` / `guard_role_insert`: los roles de sistema son inmutables desde la aplicación; un rol
+  personalizado solo lo edita o elimina quien posee todos sus permisos.
+- `validate_role_permissions`: los permisos existen, son asignables (nunca de plataforma) y quien los otorga los posee.
+- `guard_membership_change`: nadie modifica su propia membresía (salvo aceptar la invitación); solo un propietario
+  gestiona el rol Propietario; cambiar rol o estado exige `members.admin`; no se asigna un rol con permisos que
+  quien lo asigna no tiene; no se cambia el usuario ni la empresa de una membresía.
+- `guard_third_party_workflow`: un tercero nace en borrador y sin riesgo; asignar riesgo exige `evaluate`; aprobar,
+  rechazar o reabrir exige `approve`; editar datos exige `edit`.
+- `validate_area_hierarchy` / `guard_area_kind_change`: un área no tiene padre y un departamento solo cuelga de un área.
+- `validate_org_timezone`: la zona horaria debe existir en `pg_timezone_names`.
 - `prevent_audit_mutation`: la auditoría no se puede modificar ni borrar (excepto el `set null` de la FK al eliminar una organización).
 - `prevent_auth_event_mutation`: los eventos de autenticación son inmutables (excepto el `set null` al eliminar un perfil).
 - Privilegios por columna: los usuarios solo actualizan `profiles.full_name` y `profiles.avatar_url`.
@@ -119,13 +151,20 @@ evalúe el usuario una sola vez por consulta.
 
 ## Storage
 
+Bucket privado `org-logos` (2 MB, PNG/JPEG/WebP): ruta `{organization_id}/logo-….ext`; lo lee quien pertenece a la
+empresa y lo escribe `organization.edit`. `organizations.logo_path` debe empezar por el `id` de su propia empresa.
+
 Bucket privado `documents` (25 MB, PDF/PNG/JPEG/DOCX/XLSX). Ruta obligatoria:
 `{organization_id}/{third_party_id | org}/{uuid}-{nombre}`. Las políticas usan `can_access_document_path`.
 La tabla `documents` exige por `check` que la ruta coincida con su organización y tercero.
 
 ## Pruebas de la base de datos
 
-Hay 150 aserciones en `supabase/tests/`:
+Hay 229 aserciones en `supabase/tests/`:
+
+- `enterprise_portal.test.sql` (79): roles de sistema, anti-escalada de permisos y roles, estructura organizacional,
+  aislamiento entre dos empresas (lecturas, escrituras, FK cruzadas e IDs de otra empresa), Storage de logos,
+  permisos por rol, flujo de terceros, usuario en varias empresas, cuentas desactivadas y auditoría.
 
 - `rls_isolation.test.sql` (43): aislamiento entre empresas, permisos por rol, escalamiento de privilegios,
   invitaciones, portal de terceros, Storage, suspensión, inmutabilidad y conservación de la auditoría.

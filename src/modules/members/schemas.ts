@@ -11,6 +11,12 @@ export const inviteMemberSchema = z.object({
     .nullable()
     .optional(),
   roleId: z.uuid({ message: "Seleccione un rol" }),
+  businessUnitIds: z.array(z.uuid()).max(50).default([]),
+});
+
+export const memberBusinessUnitsSchema = z.object({
+  membershipId: z.uuid(),
+  businessUnitIds: z.array(z.uuid()).max(50),
 });
 
 export const changeMemberRoleSchema = z.object({

@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { redirect } from "next/navigation";
 import { formDataToObject, runAction, type FormState } from "@/lib/action-result";
 import { assertPermission, assertPlatformAdmin, getOrgContext } from "@/lib/auth/session";
-import { NotFoundError } from "@/lib/errors";
+import { AppError, NotFoundError } from "@/lib/errors";
+import { detectImageType, MAX_LOGO_BYTES } from "@/lib/image-type";
 import { createClient } from "@/lib/supabase/server";
 import { inviteUserToOrganization } from "@/modules/members/service";
 import {
@@ -183,7 +185,7 @@ export async function setOrganizationModule(
   );
 }
 
-/** Portal empresarial: datos generales de la empresa (requiere organization.manage). */
+/** Portal empresarial: datos generales de la empresa (requiere organization.edit). */
 export async function updateOrganizationProfile(
   slug: string,
   _prev: FormState,
@@ -196,7 +198,7 @@ export async function updateOrganizationProfile(
     async (input) => {
       const ctx = await getOrgContext(slug);
       if (ctx.organization.id !== input.organizationId) throw new NotFoundError();
-      assertPermission(ctx, "organization.manage");
+      assertPermission(ctx, "organization.edit");
       const supabase = await createClient();
       const { error } = await supabase
         .from("organizations")
@@ -204,6 +206,7 @@ export async function updateOrganizationProfile(
           name: input.name,
           legal_name: input.legalName ?? null,
           tax_id: input.taxId ?? null,
+          tax_id_type: input.taxIdType ?? null,
           country: input.country ?? null,
         })
         .eq("id", input.organizationId);
@@ -226,12 +229,15 @@ export async function updateOrganizationSettings(
     async (input) => {
       const ctx = await getOrgContext(slug);
       if (ctx.organization.id !== input.organizationId) throw new NotFoundError();
-      assertPermission(ctx, "organization.manage");
+      assertPermission(ctx, "organization.edit");
       const supabase = await createClient();
       const { error } = await supabase
         .from("organization_settings")
         .update({
           timezone: input.timezone,
+          date_format: input.dateFormat,
+          currency: input.currency,
+          fiscal_year_start_month: input.fiscalYearStartMonth,
           primary_color: input.primaryColor ?? null,
           require_mfa: input.requireMfa,
         })
@@ -240,5 +246,71 @@ export async function updateOrganizationSettings(
       revalidatePath(`/empresa/${slug}/configuracion`);
     },
     "Configuración guardada.",
+  );
+}
+
+/** Sube o reemplaza el logo de la empresa (bucket privado org-logos, ruta {organization_id}/…). */
+export async function uploadOrganizationLogo(
+  slug: string,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(
+    "organizations.uploadLogo",
+    z.object({ logo: z.instanceof(File, { message: "Seleccione una imagen" }) }),
+    { logo: formData.get("logo") },
+    async ({ logo }) => {
+      const ctx = await getOrgContext(slug);
+      assertPermission(ctx, "organization.edit");
+      if (logo.size === 0) throw new AppError("Seleccione una imagen.", "VALIDATION");
+      if (logo.size > MAX_LOGO_BYTES) {
+        throw new AppError("El logo no puede superar los 2 MB.", "VALIDATION");
+      }
+      const bytes = new Uint8Array(await logo.arrayBuffer());
+      const kind = detectImageType(bytes);
+      if (!kind) throw new AppError("Use una imagen PNG, JPG o WebP.", "VALIDATION");
+
+      const supabase = await createClient();
+      const path = `${ctx.organization.id}/logo-${Date.now()}.${kind.ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("org-logos")
+        .upload(path, bytes, { contentType: kind.mime, upsert: false });
+      if (uploadError) throw uploadError;
+
+      const previous = ctx.organization.logo_path;
+      const { error } = await supabase
+        .from("organizations")
+        .update({ logo_path: path })
+        .eq("id", ctx.organization.id);
+      if (error) {
+        await supabase.storage.from("org-logos").remove([path]);
+        throw error;
+      }
+      if (previous) await supabase.storage.from("org-logos").remove([previous]);
+      revalidatePath(`/empresa/${slug}`, "layout");
+    },
+    "Logo actualizado.",
+  );
+}
+
+export async function removeOrganizationLogo(slug: string): Promise<FormState> {
+  return runAction(
+    "organizations.removeLogo",
+    z.object({}),
+    {},
+    async () => {
+      const ctx = await getOrgContext(slug);
+      assertPermission(ctx, "organization.edit");
+      const previous = ctx.organization.logo_path;
+      const supabase = await createClient();
+      const { error } = await supabase
+        .from("organizations")
+        .update({ logo_path: null })
+        .eq("id", ctx.organization.id);
+      if (error) throw error;
+      if (previous) await supabase.storage.from("org-logos").remove([previous]);
+      revalidatePath(`/empresa/${slug}`, "layout");
+    },
+    "Logo eliminado.",
   );
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { validateTaxId } from "@/lib/tax-id";
 import { emailSchema } from "@/modules/auth/schemas";
 
 const optionalText = (max: number) =>
@@ -71,13 +72,46 @@ export const createOrganizationSchema = organizationProfileSchema.extend({
   ownerName: optionalText(200),
 });
 
-export const updateOrganizationProfileSchema = organizationProfileSchema.extend({
-  organizationId: z.uuid(),
-});
+export const taxIdTypeSchema = z
+  .string()
+  .trim()
+  .transform((v) => (v === "" ? null : v))
+  .pipe(z.enum(["RUC", "NIT", "RFC", "CUIT", "RUT", "CIF", "EIN", "OTHER"]).nullable())
+  .optional();
+
+/** Datos de la empresa editados desde el portal empresarial (incluye validación del documento tributario). */
+export const updateOrganizationProfileSchema = organizationProfileSchema
+  .extend({ organizationId: z.uuid(), taxIdType: taxIdTypeSchema })
+  .superRefine((value, ctx) => {
+    const message = validateTaxId(value.taxId, value.taxIdType, value.country);
+    if (message) ctx.addIssue({ code: "custom", path: ["taxId"], message });
+  });
+
+/** ¿Es una zona horaria IANA reconocida por el entorno? */
+export function isValidTimezone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat("es", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export const organizationSettingsSchema = z.object({
   organizationId: z.uuid(),
-  timezone: z.string().trim().min(3, "Zona horaria no válida").max(64),
+  timezone: z
+    .string()
+    .trim()
+    .min(3, "Zona horaria no válida")
+    .max(64)
+    .refine(isValidTimezone, "Zona horaria no válida"),
+  dateFormat: z.enum(["dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"], { error: "Formato no válido" }),
+  currency: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{3}$/, "Use el código ISO de 3 letras (USD, PEN…)"),
+  fiscalYearStartMonth: z.coerce.number().int().min(1).max(12),
   /** Casilla HTML: "on" cuando está marcada y ausente cuando no. */
   requireMfa: z
     .string()

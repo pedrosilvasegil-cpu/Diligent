@@ -1,6 +1,7 @@
 "use client";
 
 import type { ColumnDef } from "@tanstack/react-table";
+import Link from "next/link";
 import { useMemo } from "react";
 import { DataTable } from "@/components/data-table/data-table";
 import { StatusBadge } from "@/components/feedback/status-badge";
@@ -10,12 +11,14 @@ import { MemberRowActions, type RoleOption } from "./member-row-actions";
 
 interface MembersTableProps {
   data: MemberListItem[];
-  /** Si se indica, se muestran acciones de gestión (requiere members.manage). */
+  /** Si se indica, se muestran acciones de gestión (requiere members.admin). */
+  /** Slug de la empresa: habilita el enlace a la ficha del usuario. */
+  detailSlug?: string;
   manage?: { slug: string; roles: RoleOption[]; currentUserId: string };
   toolbar?: React.ReactNode;
 }
 
-export function MembersTable({ data, manage, toolbar }: MembersTableProps) {
+export function MembersTable({ data, manage, toolbar, detailSlug }: MembersTableProps) {
   const columns = useMemo<ColumnDef<MemberListItem>[]>(() => {
     const base: ColumnDef<MemberListItem>[] = [
       {
@@ -25,12 +28,32 @@ export function MembersTable({ data, manage, toolbar }: MembersTableProps) {
         header: "Usuario",
         cell: ({ row }) => (
           <div className="min-w-0">
-            <p className="truncate font-medium">{row.original.fullName ?? "Sin nombre"}</p>
+            {detailSlug ? (
+              <Link
+                href={`/empresa/${detailSlug}/usuarios/${row.original.id}`}
+                className="text-primary truncate font-medium hover:underline"
+              >
+                {row.original.fullName ?? "Sin nombre"}
+              </Link>
+            ) : (
+              <p className="truncate font-medium">{row.original.fullName ?? "Sin nombre"}</p>
+            )}
             <p className="text-muted-foreground truncate text-xs">{row.original.email}</p>
           </div>
         ),
       },
       { accessorKey: "roleName", header: "Rol" },
+      {
+        id: "units",
+        accessorFn: (m) => m.units.join(", "),
+        header: "Unidades de negocio",
+        cell: ({ row }) =>
+          row.original.units.length ? (
+            row.original.units.join(", ")
+          ) : (
+            <span className="text-muted-foreground">—</span>
+          ),
+      },
       {
         accessorKey: "status",
         header: "Estado",
@@ -56,7 +79,7 @@ export function MembersTable({ data, manage, toolbar }: MembersTableProps) {
       });
     }
     return base;
-  }, [manage]);
+  }, [manage, detailSlug]);
 
   return (
     <DataTable
