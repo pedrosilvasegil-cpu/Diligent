@@ -44,6 +44,13 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 - **Módulos (v0.5.0)**: activar/desactivar es exclusivo del superadministrador y se audita. Un módulo
   desactivado, en desarrollo o retirado no es accesible en ningún nivel (interfaz, servidor, RLS/Storage), pero sus
   datos se conservan. Los módulos en desarrollo no se activan en producción (`platform_settings`, sin acceso por API).
+- **Terceros (v0.6.0)**: todas las tablas llevan `organization_id`, claves compuestas `(id, organization_id)`, RLS con
+  `module_enabled` y permiso `módulo.acción`. Las acciones validan que el tercero pertenezca a la empresa del espacio
+  antes de escribir (un ID ajeno responde «no existe»). Los duplicados solo se buscan dentro de la empresa. Las
+  evaluaciones son inmutables; riesgo, vigencia y aprobación exigen `evaluate`/`approve`. Documentos: tipo y tamaño
+  validados, bucket privado, descarga por URL firmada de 60 s y auditada. Importación Excel: 5 MB y 1.000 filas como
+  máximo; cada fila se revalida en el servidor con las reglas del formulario. `exceljs` arrastra `uuid` con un aviso
+  moderado de `npm audit` (límites de buffer en v3/v5/v6, que no se usan aquí); se revisará al actualizar la dependencia.
 - **Logos**: bucket privado, tipo verificado por firma (PNG/JPEG/WebP; se rechaza SVG por riesgo de scripts), 2 MB,
   URL firmada de 1 hora generada en el servidor.
 - **Exportaciones CSV**: exigen `audit.export` / `third_parties.export`, neutralizan fórmulas (`=`, `+`, `-`, `@`)

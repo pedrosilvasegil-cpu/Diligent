@@ -84,7 +84,7 @@ disponibles en la plataforma. Una prueba verifica que cada pantalla de un módul
 | Clave                                            | Versión | Estado        | Depende de     |
 | ------------------------------------------------ | ------- | ------------- | -------------- |
 | `core` (Núcleo)                                  | 1.0.0   | disponible    | —              |
-| `third_party_dd` (Debida diligencia de terceros) | 0.1.0   | disponible    | core           |
+| `third_party_dd` (Debida diligencia de terceros) | 0.2.0   | disponible    | core           |
 | `questionnaires` (Cuestionarios)                 | 0.0.0   | en desarrollo | third_party_dd |
 | `reports` (Reportes y tableros)                  | 0.0.0   | en desarrollo | third_party_dd |
 

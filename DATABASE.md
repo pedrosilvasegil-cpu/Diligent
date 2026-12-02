@@ -17,6 +17,8 @@ PostgreSQL gestionado por Supabase. El esquema se define **solo** mediante migra
 | `20261202000900_module_catalog.sql`           | Catálogo de módulos ampliado (icono, ruta, versión, disponibilidad, dependencias, permisos), `platform_settings`, reglas de activación, `module_enabled()` en RLS y Storage, auditoría de activación                             |
 | `20261202000800_enterprise_portal_rbac.sql`   | Portal empresarial: catálogo de permisos `módulo.acción`, roles de sistema (`system_role_definitions`), anti-escalada, unidades de negocio, áreas, asociación usuario–unidad, logo y preferencias, flujo de terceros por permiso |
 
+| `20261202001000_third_party_management.sql` | Gestión de terceros: normalizadores, `third_party_types`, ampliación de `third_parties`, `third_party_related_people`, `third_party_evaluations`, `third_party_action_plans`, `documents.doc_type`, duplicados e historial |
+
 Reglas:
 
 - Nombre: `YYYYMMDDHHMMSS_descripcion.sql`. Una migración aplicada en producción **no se edita**: se crea otra.
@@ -173,9 +175,27 @@ Bucket privado `documents` (25 MB, PDF/PNG/JPEG/DOCX/XLSX). Ruta obligatoria:
 `{organization_id}/{third_party_id | org}/{uuid}-{nombre}`. Las políticas usan `can_access_document_path`.
 La tabla `documents` exige por `check` que la ruta coincida con su organización y tercero.
 
+## Gestión de terceros (migración 0010)
+
+- `third_parties` gana: `person_type`, `type_id` (FK compuesta a `third_party_types`), `tax_id_type`, `trade_name`,
+  `economic_activity`, `address`, `city`, contacto, `business_unit_id`, `requesting_area_id`, `owner_membership_id`,
+  `last_due_diligence_at`, `due_diligence_valid_until` y columnas generadas `tax_id_normalized` / `name_normalized`.
+  Índice único `(organization_id, país, documento normalizado)`; `category` queda en desuso.
+- `third_party_types`: tipos por empresa (`is_system` no se elimina ni renombra; se activa/desactiva).
+- `third_party_related_people`: `role` = representante legal | accionista | beneficiario final; porcentaje obligatorio
+  salvo representantes; suma de accionistas ≤ 100 (`validate_shareholding`).
+- `third_party_evaluations`: solo INSERT; un trigger actualiza riesgo y vigencia del tercero.
+- `third_party_action_plans`: estado `open | in_progress | completed | cancelled`, fecha de cierre automática.
+- `find_third_party_duplicates(org, nombre, documento, país, excluir)` (INVOKER, sujeto a RLS) y
+  `third_party_history(tercero)` (DEFINER, exige módulo activo y `third_parties.view`).
+- Todas con RLS `module_enabled` + permiso, y auditoría por trigger.
+
 ## Pruebas de la base de datos
 
-Hay 273 aserciones en `supabase/tests/`:
+Hay 304 aserciones en `supabase/tests/`:
+
+- `third_parties.test.sql` (31): dos empresas ficticias; tipos, duplicados por empresa, personas vinculadas
+  (≤ 100 %), evaluaciones inmutables, planes, historial, rol de consulta y módulo desactivado.
 
 - `modules.test.sql` (44): catálogo, activación por empresa, dependencias, disponibilidad global, entorno de
   desarrollo, datos históricos intactos al desactivar, aislamiento y auditoría de activación.

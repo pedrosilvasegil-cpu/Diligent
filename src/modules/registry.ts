@@ -101,10 +101,11 @@ export const MODULES: readonly ModuleDefinition[] = [
   {
     key: "third_party_dd",
     name: "Debida diligencia de terceros",
-    description: "Registro, evaluación y monitoreo de terceros.",
+    description:
+      "Gestión de terceros (registro, personas vinculadas, evaluaciones, documentos, importación) y debida diligencia.",
     icon: "handshake",
     route: "terceros",
-    version: "0.1.0",
+    version: "0.2.0",
     availability: "available",
     dependencies: ["core"],
     permissions: [

@@ -3,6 +3,41 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.6.0] - 2026-12-02
+
+### Agregado
+
+- **Gestión de terceros** sobre la tabla existente `third_parties` (sin duplicarla): tipo de persona (natural o
+  jurídica), tipo de tercero, país, tipo y número de documento tributario, razón social, nombre comercial,
+  actividad económica, dirección, contacto, unidad de negocio, área solicitante, responsable interno, estado,
+  nivel de riesgo y vigencia de la última debida diligencia.
+- **Tipos de tercero configurables por empresa** (`third_party_types`): proveedor, cliente, socio comercial,
+  intermediario y otro (de sistema, solo se desactivan) más los que cree la empresa (`third_parties.admin`).
+- **Personas vinculadas** (`third_party_related_people`): múltiples representantes legales, accionistas y
+  beneficiarios finales con relación de base de datos; la participación accionaria no supera el 100 %.
+- **Evaluaciones** (`third_party_evaluations`, registro inmutable que actualiza riesgo y vigencia) y **planes de
+  acción** (`third_party_action_plans`).
+- **Documentos** del tercero con tipo documental, carga validada (formato y tamaño), descarga por URL firmada
+  auditada y eliminación con permiso propio.
+- **Duplicados dentro de cada empresa**: índice único por país + documento normalizado y función
+  `find_third_party_duplicates` (nombre normalizado y similitud con `pg_trgm`); el formulario bloquea el documento
+  duplicado y pide confirmación ante nombres parecidos.
+- **Búsqueda, filtros y paginación** (tipo, estado, riesgo, país, unidad, área, responsable, persona y vigencia).
+- **Importación masiva desde Excel** con plantilla, validación fila por fila, modo «solo validar», detección de
+  duplicados contra la empresa y dentro del archivo, informe por fila y auditoría (`third_parties.imported`).
+- **Exportación Excel y CSV** que respeta los filtros y neutraliza fórmulas.
+- **Ficha con pestañas**: información general, evaluaciones, documentos, personas vinculadas, planes de acción e
+  historial (`third_party_history`, que no exige `audit.view`).
+- Migración `20261202001000_third_party_management.sql`; el módulo `third_party_dd` sube a 0.2.0.
+- Pruebas: `third_parties.test.sql` (31 aserciones con dos empresas ficticias) y pruebas unitarias de
+  normalizadores, esquemas, lectura/validación/exportación de Excel y aislamiento de acciones.
+
+### Cambiado
+
+- El flujo de terceros (`guard_third_party_workflow`) ahora también exige `third_parties.evaluate` para asignar
+  riesgo y vigencia a mano; el campo libre `category` queda en desuso (se conserva el dato).
+- Dependencia nueva: `exceljs` (importación y exportación .xlsx).
+
 ## [0.5.0] - 2026-12-02
 
 ### Agregado

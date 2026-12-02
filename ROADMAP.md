@@ -49,10 +49,17 @@
 - [x] Menú dinámico y control en tres niveles (interfaz, servidor/API, base de datos)
 - [x] Auditoría de activación y guía para nuevos módulos ([MODULES.md](MODULES.md))
 
+## Etapa 0.9 — Gestión de terceros ✅ (v0.6.0)
+
+- [x] Registro y edición de personas naturales y jurídicas con tipos configurables por empresa
+- [x] Representantes legales, accionistas y beneficiarios finales (relaciones múltiples)
+- [x] Búsqueda, filtros, paginación, importación Excel, exportación y duplicados por empresa
+- [x] Ficha con pestañas: general, evaluaciones, documentos, personas vinculadas, planes de acción e historial
+
 ## Etapa 1 — Debida diligencia de terceros (MVP de negocio)
 
-- [ ] Ficha del tercero: datos, contactos, historial y documentos
-- [ ] Carga y descarga de documentos (Storage + tabla `documents`) con URLs firmadas
+- [x] Ficha del tercero: datos, contactos, historial y documentos
+- [x] Carga y descarga de documentos (Storage + tabla `documents`) con URLs firmadas
 - [ ] Vincular e invitar usuarios externos a un tercero (`third_party_users`)
 - [ ] Cuestionarios configurables por empresa (plantillas, secciones, preguntas, versiones)
 - [ ] Respuesta de cuestionarios desde el portal de terceros
