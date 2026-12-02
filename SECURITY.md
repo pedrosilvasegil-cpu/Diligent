@@ -7,24 +7,26 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 
 ## Modelo de amenazas (resumen)
 
-| Amenaza                                                | Control                                                                                                            |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| Usuario de la empresa A accede a datos de la empresa B | RLS por `organization_id` en todas las tablas; FKs compuestas; 404 en servidor; pruebas automáticas de aislamiento |
-| Escalamiento de privilegios dentro de una empresa      | Permisos por rol validados en servidor y en RLS; guardas: rol Propietario, roles de sistema, propia membresía      |
-| Usuario externo (tercero) accede a datos internos      | `third_party_users` limita a su tercero; Storage limitado a su carpeta                                             |
-| Manipulación de la auditoría                           | Sin políticas de escritura; trigger que bloquea UPDATE/DELETE incluso para roles privilegiados                     |
-| Fuga de la clave service_role                          | Solo en servidor (`server-only`), sin prefijo `NEXT_PUBLIC_`, uso restringido a Auth Admin y a eventos de sistema  |
-| Adivinación de contraseñas (fuerza bruta)              | Bloqueo temporal por correo (5 fallos / 15 min), mensaje genérico, eventos `sign_in_failed` y `lockout`            |
-| Robo de contraseña de un usuario                       | MFA (TOTP) exigido en la base de datos: sin sesión `aal2` el usuario con MFA no ve ningún dato                     |
-| Sesión abandonada o cookie robada                      | Cierre por inactividad (30 min) y duración máxima (12 h) con cookie firmada; cambio de contraseña cierra las demás |
-| Cuenta comprometida o dada de baja sigue operando      | Estado `blocked`/`inactive`: RLS niega todo de inmediato y Auth bloquea el inicio de sesión y la renovación        |
-| Escalamiento: editar el propio estado o correo         | Privilegios por columna (solo `full_name`, `avatar_url`); el estado solo cambia con `set_account_status`           |
-| Falsificación de eventos de autenticación              | `auth_events` sin escritura directa; funciones de sistema solo para `service_role`; tabla inmutable                |
-| Redirección abierta tras login                         | `safeRedirectPath()` solo permite rutas internas                                                                   |
-| Enumeración de usuarios                                | Recuperación de contraseña con respuesta idéntica exista o no la cuenta                                            |
-| XSS / clickjacking                                     | React escapa por defecto; CSP, `X-Frame-Options: DENY`, `frame-ancestors 'none'`                                   |
-| Entrada maliciosa                                      | Validación Zod en cada Server Action + `check` en base de datos                                                    |
-| Archivos maliciosos                                    | Bucket privado, tipos MIME permitidos y límite de 25 MB                                                            |
+| Amenaza                                                      | Control                                                                                                                                                                                          |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Usuario de la empresa A accede a datos de la empresa B       | RLS por `organization_id` en todas las tablas; FKs compuestas; 404 en servidor; pruebas automáticas de aislamiento                                                                               |
+| Escalamiento de privilegios dentro de una empresa            | Permisos por rol validados en servidor y en RLS; guardas: rol Propietario, roles de sistema, propia membresía                                                                                    |
+| Usuario externo (tercero) accede a datos internos            | `third_party_users` limita a su tercero; Storage limitado a su carpeta                                                                                                                           |
+| El superadministrador lee datos confidenciales de un cliente | `has_org_permission` limita al superadministrador a `organization.*` y `members.*`; sin acceso a terceros, documentos, Storage ni auditoría de negocio (pruebas SQL); métricas solo como conteos |
+| Un cliente se quita sus límites o reactiva su cuenta         | Estado, slug, límites y administrador principal los cambia solo el superadministrador (trigger); los límites se aplican en la base de datos                                                      |
+| Manipulación de la auditoría                                 | Sin políticas de escritura; trigger que bloquea UPDATE/DELETE incluso para roles privilegiados                                                                                                   |
+| Fuga de la clave service_role                                | Solo en servidor (`server-only`), sin prefijo `NEXT_PUBLIC_`, uso restringido a Auth Admin y a eventos de sistema                                                                                |
+| Adivinación de contraseñas (fuerza bruta)                    | Bloqueo temporal por correo (5 fallos / 15 min), mensaje genérico, eventos `sign_in_failed` y `lockout`                                                                                          |
+| Robo de contraseña de un usuario                             | MFA (TOTP) exigido en la base de datos: sin sesión `aal2` el usuario con MFA no ve ningún dato                                                                                                   |
+| Sesión abandonada o cookie robada                            | Cierre por inactividad (30 min) y duración máxima (12 h) con cookie firmada; cambio de contraseña cierra las demás                                                                               |
+| Cuenta comprometida o dada de baja sigue operando            | Estado `blocked`/`inactive`: RLS niega todo de inmediato y Auth bloquea el inicio de sesión y la renovación                                                                                      |
+| Escalamiento: editar el propio estado o correo               | Privilegios por columna (solo `full_name`, `avatar_url`); el estado solo cambia con `set_account_status`                                                                                         |
+| Falsificación de eventos de autenticación                    | `auth_events` sin escritura directa; funciones de sistema solo para `service_role`; tabla inmutable                                                                                              |
+| Redirección abierta tras login                               | `safeRedirectPath()` solo permite rutas internas                                                                                                                                                 |
+| Enumeración de usuarios                                      | Recuperación de contraseña con respuesta idéntica exista o no la cuenta                                                                                                                          |
+| XSS / clickjacking                                           | React escapa por defecto; CSP, `X-Frame-Options: DENY`, `frame-ancestors 'none'`                                                                                                                 |
+| Entrada maliciosa                                            | Validación Zod en cada Server Action + `check` en base de datos                                                                                                                                  |
+| Archivos maliciosos                                          | Bucket privado, tipos MIME permitidos y límite de 25 MB                                                                                                                                          |
 
 ## Controles implementados
 
@@ -33,6 +35,12 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 - **Autorización en dos capas**: servidor (`getOrgContext`, `assertPermission`, `assertPlatformAdmin`)
   y base de datos (RLS + funciones `SECURITY DEFINER` con `search_path` vacío).
 - **Mínimo privilegio**: registro público deshabilitado; altas solo por invitación; superadmins solo por SQL.
+- **Superadministrador sin acceso automático al contenido**: administra empresas, usuarios, módulos, límites y
+  suspensiones, pero no ve terceros, documentos ni archivos. Sus operaciones quedan en la auditoría (`organizations.*`,
+  `organization_modules.*`, `memberships.*`). Si una investigación requiere acceso al contenido, debe hacerse con una
+  membresía explícita en la empresa (queda auditada), nunca por el rol de plataforma.
+- **Suspensión**: `organizations.status = 'suspended'` retira el acceso de miembros y terceros (RLS y Storage) sin
+  eliminar registros; se guarda fecha y motivo. Reactivar restablece el acceso.
 - **Estados de cuenta** (`profiles.status`): `invited`, `active`, `blocked`, `inactive`. Solo `active` accede a
   datos (`account_is_active()` dentro de todas las funciones de autorización). Solo un superadministrador
   cambia el estado (`set_account_status`), nunca sobre su propia cuenta; además se bloquea el inicio de

@@ -50,12 +50,14 @@ insert into public.memberships (organization_id, user_id, role_id, status)
 select '10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000f', id, 'invited'
 from public.roles where organization_id = '10000000-0000-0000-0000-000000000001' and key = 'analyst';
 
+select test_helpers.logout();
+-- Fixtures de terceros: los crea el sistema (el superadministrador no accede a datos de negocio).
 insert into public.third_parties (id, organization_id, name) values
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'Proveedor de Uno'),
   ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', 'Proveedor de Dos');
 insert into public.third_party_users (third_party_id, organization_id, user_id) values
   ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-00000000000d');
-select test_helpers.logout();
+
 
 select set_config('test.org2_role',
   (select id::text from public.roles where organization_id = '10000000-0000-0000-0000-000000000002' and key = 'viewer'), false);

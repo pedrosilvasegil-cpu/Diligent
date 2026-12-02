@@ -29,3 +29,41 @@ describe("DataTable", () => {
     expect(screen.getByText("Nada aquí")).toBeInTheDocument();
   });
 });
+
+describe("DataTable: filtros por columna", () => {
+  it("filtra por el valor elegido y permite volver a todos", async () => {
+    const cols: ColumnDef<Row>[] = [
+      { accessorKey: "name", header: "Nombre" },
+      { accessorKey: "country", header: "País", filterFn: "equalsString" },
+    ];
+    render(
+      <DataTable
+        columns={cols}
+        data={data}
+        pageSize={20}
+        filters={[
+          {
+            columnId: "country",
+            label: "País",
+            options: [
+              { value: "CO", label: "Colombia" },
+              { value: "MX", label: "México" },
+            ],
+          },
+        ]}
+      />,
+    );
+    expect(screen.getByText("12 registros")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("País"), "CO");
+    expect(screen.getByText("6 registros")).toBeInTheDocument();
+    await userEvent.selectOptions(screen.getByLabelText("País"), "");
+    expect(screen.getByText("12 registros")).toBeInTheDocument();
+  });
+
+  it("ordena al hacer clic en el encabezado", async () => {
+    render(<DataTable columns={columns} data={data.slice(0, 3)} />);
+    await userEvent.click(screen.getByRole("button", { name: /Nombre/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Nombre/ }));
+    expect(screen.getAllByRole("row")[1]).toHaveTextContent("Empresa 3");
+  });
+});

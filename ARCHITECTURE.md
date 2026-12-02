@@ -98,6 +98,20 @@ Estados de cuenta: `invited → active ⇄ blocked / inactive`. El superadminist
 Además cada membresía conserva su estado por organización (`invited`, `active`, `disabled`) gestionado por los
 administradores de la empresa.
 
+### Módulo de superadministrador
+
+Ubicación: `src/app/admin` (rutas), `src/modules/organizations` (acciones, consultas, componentes). El layout exige
+`requirePlatformAdmin()` (cuenta activa + MFA + `aal2`) y cada acción repite `assertPlatformAdmin()`; la base de datos
+vuelve a verificar con RLS y triggers.
+
+- **Panel** (`/admin`): `platform_dashboard()` entrega solo conteos (empresas activas/suspendidas, usuarios, módulos,
+  almacenamiento); la actividad reciente sale de `audit_logs` filtrada por `platform_visible_entity()`.
+- **Empresas** (`/admin/organizaciones`): tabla con búsqueda, filtros (estado, país), orden y paginación; detalle con
+  datos generales, límites, administrador principal, suspensión, módulos, usuarios e indicadores operativos
+  (`platform_org_metrics()`).
+- **Confidencialidad**: el rol de plataforma tiene un conjunto reducido de permisos (`platform_admin_permissions()`).
+- **Límites**: `max_users` y `max_storage_mb` se aplican con triggers; la interfaz solo los muestra.
+
 ## Flujo de una escritura
 
 1. El formulario (`useActionState`) envía `FormData` a una Server Action.
@@ -137,14 +151,16 @@ El registro está en `src/modules/registry.ts` y la navegación en `src/config/n
 
 ## Decisiones registradas
 
-| #   | Decisión                                                        | Motivo                                                                                           |
-| --- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| 1   | RLS como control principal, servidor como segunda capa          | La base protege incluso ante errores de código                                                   |
-| 2   | Server Actions en lugar de API REST propia                      | Menos superficie, tipado extremo a extremo                                                       |
-| 3   | Permisos como texto en arreglo por rol                          | Simple, consultable, validado por trigger                                                        |
-| 4   | Auditoría por triggers                                          | Imposible de olvidar en el código de aplicación                                                  |
-| 5   | Rutas en español (`/empresa`, `/portal`)                        | Interfaz y URLs coherentes con el público objetivo                                               |
-| 6   | Select nativo estilizado para formularios                       | Accesible y funciona sin JavaScript                                                              |
-| 7   | MFA y estado de cuenta aplicados dentro de las funciones de RLS | Un token robado o una cuenta bloqueada no obtienen datos aunque falle el código de la aplicación |
-| 8   | Política de sesión propia con cookie firmada                    | Supabase solo ofrece `timebox`/inactividad en planes de pago; así es portable y verificable      |
-| 9   | Bloqueo por intentos calculado desde `auth_events`              | Sin estado extra que sincronizar; auditable; se reinicia con el siguiente acierto                |
+| #   | Decisión                                                              | Motivo                                                                                           |
+| --- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1   | RLS como control principal, servidor como segunda capa                | La base protege incluso ante errores de código                                                   |
+| 2   | Server Actions en lugar de API REST propia                            | Menos superficie, tipado extremo a extremo                                                       |
+| 3   | Permisos como texto en arreglo por rol                                | Simple, consultable, validado por trigger                                                        |
+| 4   | Auditoría por triggers                                                | Imposible de olvidar en el código de aplicación                                                  |
+| 5   | Rutas en español (`/empresa`, `/portal`)                              | Interfaz y URLs coherentes con el público objetivo                                               |
+| 6   | Select nativo estilizado para formularios                             | Accesible y funciona sin JavaScript                                                              |
+| 7   | MFA y estado de cuenta aplicados dentro de las funciones de RLS       | Un token robado o una cuenta bloqueada no obtienen datos aunque falle el código de la aplicación |
+| 8   | Política de sesión propia con cookie firmada                          | Supabase solo ofrece `timebox`/inactividad en planes de pago; así es portable y verificable      |
+| 9   | Bloqueo por intentos calculado desde `auth_events`                    | Sin estado extra que sincronizar; auditable; se reinicia con el siguiente acierto                |
+| 10  | El superadministrador administra cuentas pero no lee datos de negocio | Confidencialidad por diseño: lo impone la base de datos, no la interfaz                          |
+| 11  | Límites de uso en triggers                                            | Ninguna ruta de código puede saltárselos                                                         |

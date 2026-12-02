@@ -8,10 +8,12 @@ import { NotFoundError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import { inviteUserToOrganization } from "@/modules/members/service";
 import {
+  adminUpdateOrganizationSchema,
   createOrganizationSchema,
   organizationModuleSchema,
   organizationSettingsSchema,
   organizationStatusSchema,
+  primaryAdminSchema,
   updateOrganizationProfileSchema,
 } from "./schemas";
 
@@ -35,6 +37,8 @@ export async function createOrganization(
           legal_name: input.legalName ?? null,
           tax_id: input.taxId ?? null,
           country: input.country ?? null,
+          max_users: input.maxUsers ?? null,
+          max_storage_mb: input.maxStorageMb ?? null,
         })
         .select("id")
         .single();
@@ -48,12 +52,24 @@ export async function createOrganization(
           .eq("key", "owner")
           .single();
         if (roleError) throw roleError;
-        await inviteUserToOrganization(supabase, {
+        const { membershipId } = await inviteUserToOrganization(supabase, {
           organizationId: organization.id,
           email: input.ownerEmail,
           fullName: input.ownerName ?? null,
           roleId: ownerRole.id,
         });
+        // El propietario invitado queda como administrador principal.
+        const { data: membership, error: membershipError } = await supabase
+          .from("memberships")
+          .select("user_id")
+          .eq("id", membershipId)
+          .single();
+        if (membershipError) throw membershipError;
+        const { error: adminError } = await supabase
+          .from("organizations")
+          .update({ primary_admin_id: membership.user_id })
+          .eq("id", organization.id);
+        if (adminError) throw adminError;
       }
       return { id: organization.id };
     },
@@ -72,12 +88,12 @@ export async function setOrganizationStatus(
     "organizations.setStatus",
     organizationStatusSchema,
     formDataToObject(formData),
-    async ({ organizationId, status }) => {
+    async ({ organizationId, status, reason }) => {
       await assertPlatformAdmin();
       const supabase = await createClient();
       const { data, error } = await supabase
         .from("organizations")
-        .update({ status })
+        .update({ status, suspension_reason: status === "suspended" ? (reason ?? null) : null })
         .eq("id", organizationId)
         .select("id");
       if (error) throw error;
@@ -86,6 +102,63 @@ export async function setOrganizationStatus(
       revalidatePath("/admin/organizaciones");
     },
     "Estado actualizado.",
+  );
+}
+
+/** Superadministrador: datos generales y límites de usuarios y almacenamiento. */
+export async function updateOrganizationByAdmin(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  return runAction(
+    "organizations.adminUpdate",
+    adminUpdateOrganizationSchema,
+    formDataToObject(formData),
+    async (input) => {
+      await assertPlatformAdmin();
+      const supabase = await createClient();
+      const { data, error } = await supabase
+        .from("organizations")
+        .update({
+          name: input.name,
+          legal_name: input.legalName ?? null,
+          tax_id: input.taxId ?? null,
+          country: input.country ?? null,
+          max_users: input.maxUsers ?? null,
+          max_storage_mb: input.maxStorageMb ?? null,
+        })
+        .eq("id", input.organizationId)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length) throw new NotFoundError();
+      revalidatePath(`/admin/organizaciones/${input.organizationId}`);
+      revalidatePath("/admin/organizaciones");
+    },
+    "Organización actualizada.",
+  );
+}
+
+/** Superadministrador: designa al administrador principal (propietario o administrador de la empresa). */
+export async function setPrimaryAdmin(_prev: FormState, formData: FormData): Promise<FormState> {
+  return runAction(
+    "organizations.setPrimaryAdmin",
+    primaryAdminSchema,
+    formDataToObject(formData),
+    async ({ organizationId, userId }) => {
+      await assertPlatformAdmin();
+      const supabase = await createClient();
+      // La base de datos valida que sea miembro con rol Propietario o Administrador.
+      const { data, error } = await supabase
+        .from("organizations")
+        .update({ primary_admin_id: userId })
+        .eq("id", organizationId)
+        .select("id");
+      if (error) throw error;
+      if (!data?.length) throw new NotFoundError();
+      revalidatePath(`/admin/organizaciones/${organizationId}`);
+      revalidatePath("/admin/organizaciones");
+    },
+    "Administrador principal asignado.",
   );
 }
 

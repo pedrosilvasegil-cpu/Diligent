@@ -8,12 +8,14 @@ import {
   getSortedRowModel,
   useReactTable,
   type ColumnDef,
+  type ColumnFiltersState,
   type SortingState,
 } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
 import {
   Table,
   TableBody,
@@ -23,6 +25,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+/** Filtro por valor exacto de una columna (la columna debe usar filterFn "equalsString"). */
+export interface TableFilter {
+  columnId: string;
+  label: string;
+  options: { value: string; label: string }[];
+}
+
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
@@ -30,6 +39,7 @@ interface DataTableProps<TData, TValue> {
   emptyMessage?: string;
   pageSize?: number;
   toolbar?: React.ReactNode;
+  filters?: TableFilter[];
 }
 
 /**
@@ -44,14 +54,17 @@ export function DataTable<TData, TValue>({
   emptyMessage = "No hay registros.",
   pageSize = 10,
   toolbar,
+  filters = [],
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState("");
+  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
   const table = useReactTable({
     data,
     columns,
-    state: { sorting, globalFilter },
+    state: { sorting, globalFilter, columnFilters },
+    onColumnFiltersChange: setColumnFilters,
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
     getCoreRowModel: getCoreRowModel(),
@@ -78,7 +91,31 @@ export function DataTable<TData, TValue>({
             className="pl-9"
           />
         </div>
-        {toolbar}
+        <div className="flex flex-wrap items-center gap-2">
+          {filters.map((filter) => (
+            <NativeSelect
+              key={filter.columnId}
+              aria-label={filter.label}
+              className="w-44"
+              value={(columnFilters.find((f) => f.id === filter.columnId)?.value as string) ?? ""}
+              onChange={(event) => {
+                const value = event.target.value;
+                setColumnFilters((prev) => [
+                  ...prev.filter((f) => f.id !== filter.columnId),
+                  ...(value ? [{ id: filter.columnId, value }] : []),
+                ]);
+              }}
+            >
+              <option value="">{filter.label}: todos</option>
+              {filter.options.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </NativeSelect>
+          ))}
+          {toolbar}
+        </div>
       </div>
 
       <div className="bg-card overflow-hidden rounded-lg border">
