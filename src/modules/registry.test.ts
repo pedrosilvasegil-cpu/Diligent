@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PERMISSIONS } from "@/lib/auth/permissions";
 import { activationOrder } from "./module-rules";
@@ -48,6 +48,17 @@ function parseSeeds(): Map<string, Seed> {
       permissions: list(m[7] ?? ""),
     });
   }
+  // Migraciones posteriores que suben la versión o la descripción de un módulo.
+  for (const file of readdirSync(join(root, "supabase/migrations")).sort()) {
+    if (file <= "20261202000900_module_catalog.sql") continue;
+    const later = readFileSync(join(root, "supabase/migrations", file), "utf8");
+    for (const m of later.matchAll(
+      /update public\.modules set version = '([\d.]+)'[^;]*where key = '([a-z_]+)'/g,
+    )) {
+      const seed = seeds.get(m[2] as string);
+      if (seed) seed.version = m[1] as string;
+    }
+  }
   return seeds;
 }
 
@@ -93,6 +104,31 @@ describe("registro de módulos", () => {
           );
         }
       }
+    }
+  });
+
+  it("todas las pantallas del módulo de terceros verifican que está activo y el permiso", () => {
+    const base = join(root, "src/app/empresa/[slug]/terceros");
+    const pages = [
+      "page.tsx",
+      "nuevo/page.tsx",
+      "importar/page.tsx",
+      "tipos/page.tsx",
+      "[id]/page.tsx",
+    ];
+    for (const p of pages) {
+      const text = readFileSync(join(base, p), "utf8");
+      expect(text, p).toContain('requireModule(ctx, "third_party_dd")');
+      expect(text, p).toContain("requirePermission(ctx");
+    }
+    for (const r of [
+      "exportar/route.ts",
+      "plantilla/route.ts",
+      "[id]/documentos/[docId]/route.ts",
+    ]) {
+      const text = readFileSync(join(base, r), "utf8");
+      expect(text, r).toContain('enabledModules.includes("third_party_dd")');
+      expect(text, r).toContain("permissions.has(");
     }
   });
 

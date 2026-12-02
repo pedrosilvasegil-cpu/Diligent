@@ -450,6 +450,22 @@ export type Database = {
           created_by: string | null;
           created_at: string;
           updated_at: string;
+          person_type: Database["public"]["Enums"]["person_type"];
+          type_id: string;
+          tax_id_type: string | null;
+          trade_name: string | null;
+          economic_activity: string | null;
+          address: string | null;
+          city: string | null;
+          contact_name: string | null;
+          contact_phone: string | null;
+          business_unit_id: string | null;
+          requesting_area_id: string | null;
+          owner_membership_id: string | null;
+          last_due_diligence_at: string | null;
+          due_diligence_valid_until: string | null;
+          tax_id_normalized: string | null;
+          name_normalized: string | null;
         };
         Insert: {
           id?: string;
@@ -463,6 +479,17 @@ export type Database = {
           contact_email?: string | null;
           status?: Database["public"]["Enums"]["third_party_status"];
           risk_level?: Database["public"]["Enums"]["risk_level"] | null;
+          person_type?: Database["public"]["Enums"]["person_type"];
+          type_id?: string;
+          trade_name?: string | null;
+          economic_activity?: string | null;
+          address?: string | null;
+          city?: string | null;
+          contact_name?: string | null;
+          contact_phone?: string | null;
+          business_unit_id?: string | null;
+          requesting_area_id?: string | null;
+          owner_membership_id?: string | null;
         };
         Update: {
           name?: string;
@@ -474,6 +501,17 @@ export type Database = {
           contact_email?: string | null;
           status?: Database["public"]["Enums"]["third_party_status"];
           risk_level?: Database["public"]["Enums"]["risk_level"] | null;
+          person_type?: Database["public"]["Enums"]["person_type"];
+          type_id?: string;
+          trade_name?: string | null;
+          economic_activity?: string | null;
+          address?: string | null;
+          city?: string | null;
+          contact_name?: string | null;
+          contact_phone?: string | null;
+          business_unit_id?: string | null;
+          requesting_area_id?: string | null;
+          owner_membership_id?: string | null;
         };
         Relationships: [
           {
@@ -482,6 +520,157 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "organizations";
             referencedColumns: ["id"];
+          },
+        ];
+      };
+      third_party_types: {
+        Row: {
+          id: string;
+          organization_id: string;
+          key: string;
+          name: string;
+          description: string | null;
+          is_system: boolean;
+          is_active: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          key: string;
+          name: string;
+          description?: string | null;
+          is_active?: boolean;
+        };
+        Update: { name?: string; description?: string | null; is_active?: boolean };
+        Relationships: [];
+      };
+      third_party_related_people: {
+        Row: {
+          id: string;
+          organization_id: string;
+          third_party_id: string;
+          role: Database["public"]["Enums"]["related_person_role"];
+          person_type: Database["public"]["Enums"]["person_type"];
+          full_name: string;
+          document_type: string | null;
+          document_number: string | null;
+          country: string | null;
+          position: string | null;
+          ownership_percentage: number | null;
+          is_pep: boolean;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          third_party_id: string;
+          role: Database["public"]["Enums"]["related_person_role"];
+          person_type?: Database["public"]["Enums"]["person_type"];
+          full_name: string;
+          document_type?: string | null;
+          document_number?: string | null;
+          country?: string | null;
+          position?: string | null;
+          ownership_percentage?: number | null;
+          is_pep?: boolean;
+        };
+        Update: {
+          person_type?: Database["public"]["Enums"]["person_type"];
+          full_name?: string;
+          document_type?: string | null;
+          document_number?: string | null;
+          country?: string | null;
+          position?: string | null;
+          ownership_percentage?: number | null;
+          is_pep?: boolean;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "third_party_related_people_third_party_id_organization_id_fkey";
+            columns: ["third_party_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "third_parties";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      third_party_evaluations: {
+        Row: {
+          id: string;
+          organization_id: string;
+          third_party_id: string;
+          evaluated_at: string;
+          risk_level: Database["public"]["Enums"]["risk_level"];
+          summary: string | null;
+          valid_until: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          third_party_id: string;
+          evaluated_at?: string;
+          risk_level: Database["public"]["Enums"]["risk_level"];
+          summary?: string | null;
+          valid_until: string;
+        };
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "third_party_evaluations_third_party_id_organization_id_fkey";
+            columns: ["third_party_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "third_parties";
+            referencedColumns: ["id", "organization_id"];
+          },
+        ];
+      };
+      third_party_action_plans: {
+        Row: {
+          id: string;
+          organization_id: string;
+          third_party_id: string;
+          evaluation_id: string | null;
+          title: string;
+          description: string | null;
+          owner_membership_id: string | null;
+          due_date: string | null;
+          status: Database["public"]["Enums"]["action_plan_status"];
+          completed_at: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          organization_id: string;
+          third_party_id: string;
+          evaluation_id?: string | null;
+          title: string;
+          description?: string | null;
+          owner_membership_id?: string | null;
+          due_date?: string | null;
+        };
+        Update: {
+          title?: string;
+          description?: string | null;
+          owner_membership_id?: string | null;
+          due_date?: string | null;
+          status?: Database["public"]["Enums"]["action_plan_status"];
+        };
+        Relationships: [
+          {
+            foreignKeyName: "third_party_action_plans_third_party_id_organization_id_fkey";
+            columns: ["third_party_id", "organization_id"];
+            isOneToOne: false;
+            referencedRelation: "third_parties";
+            referencedColumns: ["id", "organization_id"];
           },
         ];
       };
@@ -510,6 +699,7 @@ export type Database = {
           size_bytes: number;
           uploaded_by: string | null;
           created_at: string;
+          doc_type: string | null;
         };
         Insert: {
           id?: string;
@@ -520,6 +710,7 @@ export type Database = {
           mime_type: string;
           size_bytes: number;
           uploaded_by?: string | null;
+          doc_type?: string | null;
         };
         Update: never;
         Relationships: [
@@ -535,6 +726,36 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
+      find_third_party_duplicates: {
+        Args: {
+          p_org: string;
+          p_name: string;
+          p_tax_id: string | null;
+          p_country?: string | null;
+          p_exclude?: string | null;
+        };
+        Returns: {
+          id: string;
+          name: string;
+          tax_id: string | null;
+          country: string | null;
+          status: Database["public"]["Enums"]["third_party_status"];
+          match_kind: string;
+          similarity: number;
+        }[];
+      };
+      third_party_history: {
+        Args: { p_third_party: string };
+        Returns: {
+          id: number;
+          created_at: string;
+          actor: string;
+          action: string;
+          entity_type: string;
+          entity_id: string | null;
+          changes: Json | null;
+        }[];
+      };
       is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean };
       modules_allow_in_development: { Args: Record<PropertyKey, never>; Returns: boolean };
       org_enabled_modules: { Args: { org_id: string }; Returns: string[] };
@@ -640,6 +861,9 @@ export type Database = {
       membership_status: "invited" | "active" | "disabled";
       third_party_status: "draft" | "in_review" | "approved" | "rejected" | "inactive";
       risk_level: "low" | "medium" | "high" | "critical";
+      person_type: "natural" | "legal";
+      related_person_role: "legal_representative" | "shareholder" | "beneficial_owner";
+      action_plan_status: "open" | "in_progress" | "completed" | "cancelled";
     };
     CompositeTypes: { [_ in never]: never };
   };

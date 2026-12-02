@@ -98,6 +98,15 @@ Estados de cuenta: `invited → active ⇄ blocked / inactive`. El superadminist
 Además cada membresía conserva su estado por organización (`invited`, `active`, `disabled`) gestionado por los
 administradores de la empresa.
 
+### Gestión de terceros (v0.6.0)
+
+`src/modules/third-parties`: `schemas.ts` (Zod, filtros de URL), `normalize.ts` (equivale a `normalize_tax_id` /
+`normalize_name` de la base), `excel.ts` (plantilla, lectura, validación pura y exportación con `exceljs`),
+`queries.ts` (siempre acotadas por la empresa), `actions.ts` (`guard`: módulo + permiso + pertenencia del tercero) y
+componentes. Rutas bajo `/empresa/[slug]/terceros`: listado, `nuevo`, `importar`, `tipos`, ficha `[id]?tab=`,
+`exportar`, `plantilla` y `[id]/documentos/[docId]`. La ficha usa pestañas por parámetro de URL (renderizado en
+servidor, sin estado en el cliente).
+
 ### Administración de módulos (v0.5.0)
 
 Catálogo en `public.modules` + registro en `src/modules/registry.ts`; activación por empresa en
