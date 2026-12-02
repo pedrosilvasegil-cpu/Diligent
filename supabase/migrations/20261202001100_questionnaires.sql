@@ -309,11 +309,11 @@ declare
   r record;
 begin
   if not exists (select 1 from public.questionnaire_questions where version_id = p_version) then
-    problems := problems || 'El cuestionario no tiene preguntas.';
+    problems := problems || 'El cuestionario no tiene preguntas.'::text;
   end if;
   if exists (select 1 from public.questionnaire_sections s where s.version_id = p_version
              and not exists (select 1 from public.questionnaire_questions q where q.section_id = s.id and q.version_id = p_version)) then
-    problems := problems || 'Hay secciones sin preguntas.';
+    problems := problems || 'Hay secciones sin preguntas.'::text;
   end if;
   for r in
     select q.title, q.type, q.is_scored,
