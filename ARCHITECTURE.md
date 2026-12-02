@@ -98,6 +98,13 @@ Estados de cuenta: `invited → active ⇄ blocked / inactive`. El superadminist
 Además cada membresía conserva su estado por organización (`invited`, `active`, `disabled`) gestionado por los
 administradores de la empresa.
 
+### Administración de módulos (v0.5.0)
+
+Catálogo en `public.modules` + registro en `src/modules/registry.ts`; activación por empresa en
+`organization_modules` con reglas en la base de datos; menú generado desde el registro y filtrado por módulos
+efectivos (`org_enabled_modules`) y permisos; `requireModule`/`assertModule` en el servidor y `module_enabled()`
+en RLS. Guía completa en [MODULES.md](MODULES.md).
+
 ### Portal empresarial (v0.4.0)
 
 - **Permisos**: `src/lib/auth/permissions.ts` define la matriz módulo × acción (`PERMISSION_MATRIX`) y
@@ -141,7 +148,7 @@ vuelve a verificar con RLS y triggers.
 
 Plantilla de un módulo: `schemas.ts` (Zod, sin servidor) · `queries.ts` (lecturas `server-only`) ·
 `service.ts` (reglas compartidas) · `actions.ts` (`"use server"`) · `components/` (UI).
-El registro está en `src/modules/registry.ts` y la navegación en `src/config/navigation.ts`.
+El registro está en `src/modules/registry.ts`; la navegación del portal se genera de él (`src/config/navigation.ts`).
 
 ## Manejo de errores y observabilidad
 

@@ -33,6 +33,10 @@ select o.id, v.usr, r.id from (values
 join public.organizations o on o.id = v.org
 join public.roles r on r.organization_id = o.id and r.key = v.rk;
 select test_helpers.logout();
+-- Módulo de debida diligencia contratado para las empresas de la prueba (el superadministrador lo activa en la aplicación).
+insert into public.organization_modules (organization_id, module_key, enabled)
+select id, 'third_party_dd', true from public.organizations
+on conflict (organization_id, module_key) do update set enabled = true;
 
 -- Datos de negocio de cada empresa (los crean sus propios usuarios).
 select test_helpers.login('00000000-0000-0000-0000-0000000000a2', 'aal1');

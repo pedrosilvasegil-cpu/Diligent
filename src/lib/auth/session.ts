@@ -95,11 +95,8 @@ export const getOrgContext = cache(async (slug: string): Promise<OrgContext> => 
 
   const [{ data: permissions }, { data: modules }, { data: membership }] = await Promise.all([
     supabase.rpc("my_org_permissions", { org_id: organization.id }),
-    supabase
-      .from("organization_modules")
-      .select("module_key")
-      .eq("organization_id", organization.id)
-      .eq("enabled", true),
+    // Módulos EFECTIVOS: activos en la empresa y disponibles en la plataforma (la base de datos decide).
+    supabase.rpc("org_enabled_modules", { org_id: organization.id }),
     supabase
       .from("memberships")
       .select("role:roles!inner(key)")
@@ -111,7 +108,7 @@ export const getOrgContext = cache(async (slug: string): Promise<OrgContext> => 
   return {
     organization,
     permissions: new PermissionSet(permissions ?? []),
-    enabledModules: (modules ?? []).map((m) => m.module_key),
+    enabledModules: modules ?? [],
     userId: user.id,
     roleKey: membership?.role.key ?? null,
   };
@@ -120,6 +117,18 @@ export const getOrgContext = cache(async (slug: string): Promise<OrgContext> => 
 /** Lanza ForbiddenError si falta el permiso (para Server Actions). */
 export function assertPermission(ctx: OrgContext, permission: Permission) {
   if (!ctx.permissions.has(permission)) throw new ForbiddenError();
+}
+
+/** Lanza ForbiddenError si el módulo no está activo para la empresa (para Server Actions y rutas API). */
+export function assertModule(ctx: OrgContext, moduleKey: string) {
+  if (!ctx.enabledModules.includes(moduleKey)) {
+    throw new ForbiddenError("El módulo no está activo para esta empresa.");
+  }
+}
+
+/** Responde 404 si el módulo no está activo para la empresa (para páginas; no revela su existencia). */
+export function requireModule(ctx: OrgContext, moduleKey: string) {
+  if (!ctx.enabledModules.includes(moduleKey)) notFound();
 }
 
 /** Redirige al inicio de la organización si falta el permiso (para páginas). */

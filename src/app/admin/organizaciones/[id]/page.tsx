@@ -9,6 +9,8 @@ import { MembersTable } from "@/modules/members/components/members-table";
 import { describeAuditAction } from "@/modules/audit/labels";
 import { listAuditLogs } from "@/modules/audit/queries";
 import { listMembers } from "@/modules/members/queries";
+import { activationBlockers, deactivationBlockers } from "@/modules/module-rules";
+import { ModuleAvailabilityBadge } from "@/modules/organizations/components/module-availability-badge";
 import { ModuleToggle } from "@/modules/organizations/components/module-toggle";
 import { OrganizationAdminForm } from "@/modules/organizations/components/organization-admin-form";
 import { PrimaryAdminForm } from "@/modules/organizations/components/primary-admin-form";
@@ -16,6 +18,7 @@ import { OrganizationStatusForm } from "@/modules/organizations/components/organ
 import {
   getOrganizationById,
   getOrganizationMetrics,
+  listModuleCatalog,
   listOrganizationModules,
 } from "@/modules/organizations/queries";
 
@@ -28,13 +31,16 @@ export default async function OrganizationDetailPage({
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const organization = await getOrganizationById(id);
   if (!organization) notFound();
-  const [modules, members, allMetrics, activity] = await Promise.all([
+  const [modules, members, allMetrics, activity, allowInDevelopment] = await Promise.all([
     listOrganizationModules(id),
     listMembers(id),
     getOrganizationMetrics(),
     listAuditLogs({ organizationId: id, limit: 8 }),
+    listModuleCatalog().then((c) => c.allowInDevelopment),
   ]);
   const metrics = allMetrics.get(id);
+  const enabledKeys = new Set(modules.filter((m) => m.enabled).map((m) => m.key));
+  const names = new Map(modules.map((m) => [m.key, m.name]));
   const candidates = members
     .filter((m) => ["owner", "admin"].includes(m.roleKey) && m.status !== "disabled")
     .map((m) => ({ userId: m.userId, label: m.fullName ?? m.email, roleName: m.roleName }));
@@ -154,24 +160,43 @@ export default async function OrganizationDetailPage({
         <CardHeader>
           <CardTitle>Módulos contratados</CardTitle>
           <CardDescription>
-            Active o desactive los productos disponibles para esta organización.
+            Active o desactive los módulos de esta organización. Desactivar un módulo no elimina sus
+            datos: se conservan y vuelven a estar disponibles al reactivarlo.
           </CardDescription>
         </CardHeader>
         <CardContent className="divide-y">
-          {modules.map((m) => (
-            <div key={m.key} className="flex items-center justify-between gap-4 py-3">
-              <div>
-                <p className="font-medium">{m.name}</p>
-                <p className="text-muted-foreground text-sm">{m.description}</p>
+          {modules.map((m) => {
+            const rulesContext = { catalog: modules, enabled: enabledKeys, allowInDevelopment };
+            const blockers = m.enabled
+              ? deactivationBlockers(m.key, rulesContext)
+              : activationBlockers(m.key, rulesContext);
+            return (
+              <div key={m.key} className="flex items-start justify-between gap-4 py-3">
+                <div className="min-w-0 space-y-1">
+                  <p className="font-medium">
+                    {m.name}{" "}
+                    <span className="text-muted-foreground text-xs font-normal">v{m.version}</span>{" "}
+                    <ModuleAvailabilityBadge availability={m.availability} />
+                  </p>
+                  <p className="text-muted-foreground text-sm">{m.description}</p>
+                  {m.dependencies.length ? (
+                    <p className="text-muted-foreground text-xs">
+                      Depende de: {m.dependencies.map((d) => names.get(d) ?? d).join(", ")}
+                    </p>
+                  ) : null}
+                  {blockers.length ? (
+                    <p className="text-warning text-xs">{blockers.join(" ")}</p>
+                  ) : null}
+                </div>
+                <ModuleToggle
+                  organizationId={organization.id}
+                  moduleKey={m.key}
+                  enabled={m.enabled}
+                  disabled={blockers.length > 0}
+                />
               </div>
-              <ModuleToggle
-                organizationId={organization.id}
-                moduleKey={m.key}
-                enabled={m.enabled}
-                disabled={m.is_core}
-              />
-            </div>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
 

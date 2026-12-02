@@ -1,7 +1,9 @@
 "use client";
 
 import {
+  BarChart3,
   Building2,
+  ClipboardList,
   FileText,
   Handshake,
   History,
@@ -33,6 +35,8 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   user: UserRound,
   lock: Lock,
   activity: Activity,
+  clipboard: ClipboardList,
+  chart: BarChart3,
 };
 
 export function isActivePath(pathname: string, href: string, exact?: boolean): boolean {

@@ -41,6 +41,9 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 - **Control de acceso en tres puntos**: interfaz (menú y botones según permisos), servidor (`assertPermission` en
   acciones y rutas de exportación, consultas siempre acotadas por la empresa del espacio) y base de datos (RLS y
   triggers). Un ID, un slug o una URL de otra empresa responde 404/«no existe» y no escribe nada.
+- **Módulos (v0.5.0)**: activar/desactivar es exclusivo del superadministrador y se audita. Un módulo
+  desactivado, en desarrollo o retirado no es accesible en ningún nivel (interfaz, servidor, RLS/Storage), pero sus
+  datos se conservan. Los módulos en desarrollo no se activan en producción (`platform_settings`, sin acceso por API).
 - **Logos**: bucket privado, tipo verificado por firma (PNG/JPEG/WebP; se rechaza SVG por riesgo de scripts), 2 MB,
   URL firmada de 1 hora generada en el servidor.
 - **Exportaciones CSV**: exigen `audit.export` / `third_parties.export`, neutralizan fórmulas (`=`, `+`, `-`, `@`)

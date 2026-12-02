@@ -14,6 +14,7 @@ PostgreSQL gestionado por Supabase. El esquema se define **solo** mediante migra
 | `20261202000500_auth_security.sql`            | Estado de cuenta, MFA y estado en RLS, `auth_events`, bloqueo por intentos, `set_account_status`, `require_mfa`                                                                                                                  |
 | `20261202000600_superadmin_module.sql`        | Límites de usuarios y almacenamiento, administrador principal, suspensión con motivo, confidencialidad del superadministrador y métricas agregadas                                                                               |
 | `20261202000700_hardening_grants_indexes.sql` | Revoca `EXECUTE` a `anon` (y a `authenticated` en funciones de trigger) y añade índices a claves foráneas (hallazgos de los advisors)                                                                                            |
+| `20261202000900_module_catalog.sql`           | Catálogo de módulos ampliado (icono, ruta, versión, disponibilidad, dependencias, permisos), `platform_settings`, reglas de activación, `module_enabled()` en RLS y Storage, auditoría de activación                             |
 | `20261202000800_enterprise_portal_rbac.sql`   | Portal empresarial: catálogo de permisos `módulo.acción`, roles de sistema (`system_role_definitions`), anti-escalada, unidades de negocio, áreas, asociación usuario–unidad, logo y preferencias, flujo de terceros por permiso |
 
 Reglas:
@@ -135,6 +136,20 @@ evalúe el usuario una sola vez por consulta.
 - `prevent_auth_event_mutation`: los eventos de autenticación son inmutables (excepto el `set null` al eliminar un perfil).
 - Privilegios por columna: los usuarios solo actualizan `profiles.full_name` y `profiles.avatar_url`.
 
+## Módulos (migración 0009)
+
+Detalle y guía en [MODULES.md](MODULES.md). Resumen técnico:
+
+- `modules`: catálogo (`availability` enum `module_availability`, `dependencies text[]`, `permissions text[]`);
+  `validate_module_definition` exige que dependencias y permisos existan.
+- `organization_modules`: activación por empresa (solo el superadministrador escribe). `guard_org_module_change`
+  aplica disponibilidad, dependencias y núcleo; `audit_module_activation` registra `modules.activated/deactivated`.
+- `platform_settings`: ajustes globales sin acceso desde la API (RLS sin políticas). `allow_in_development_modules`
+  debe ser `false` en producción.
+- Funciones: `module_is_usable(key)`, `module_enabled(org, key)`, `org_enabled_modules(org)`,
+  `modules_allow_in_development()`.
+- RLS de `third_parties`, `third_party_users`, `documents` y Storage `documents` exigen `module_enabled(org, 'third_party_dd')`.
+
 ## Autenticación y seguridad (migración 0005)
 
 - **`profiles.status`** (`account_status`): `invited` (creado por invitación, `auth.users.invited_at`), `active`,
@@ -160,7 +175,10 @@ La tabla `documents` exige por `check` que la ruta coincida con su organización
 
 ## Pruebas de la base de datos
 
-Hay 229 aserciones en `supabase/tests/`:
+Hay 273 aserciones en `supabase/tests/`:
+
+- `modules.test.sql` (44): catálogo, activación por empresa, dependencias, disponibilidad global, entorno de
+  desarrollo, datos históricos intactos al desactivar, aislamiento y auditoría de activación.
 
 - `enterprise_portal.test.sql` (79): roles de sistema, anti-escalada de permisos y roles, estructura organizacional,
   aislamiento entre dos empresas (lecturas, escrituras, FK cruzadas e IDs de otra empresa), Storage de logos,

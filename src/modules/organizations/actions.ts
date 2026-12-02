@@ -8,6 +8,7 @@ import { assertPermission, assertPlatformAdmin, getOrgContext } from "@/lib/auth
 import { AppError, NotFoundError } from "@/lib/errors";
 import { detectImageType, MAX_LOGO_BYTES } from "@/lib/image-type";
 import { createClient } from "@/lib/supabase/server";
+import { activationBlockers, deactivationBlockers } from "@/modules/module-rules";
 import { inviteUserToOrganization } from "@/modules/members/service";
 import {
   adminUpdateOrganizationSchema,
@@ -175,11 +176,33 @@ export async function setOrganizationModule(
     async ({ organizationId, moduleKey, enabled }) => {
       await assertPlatformAdmin();
       const supabase = await createClient();
+      // Reglas de activación (dependencias, disponibilidad, núcleo): se explican aquí con
+      // claridad y la base de datos las vuelve a exigir (guard_org_module_change).
+      const [{ data: catalog }, { data: current }, { data: allow }] = await Promise.all([
+        supabase.from("modules").select("key, name, is_core, availability, dependencies"),
+        supabase
+          .from("organization_modules")
+          .select("module_key")
+          .eq("organization_id", organizationId)
+          .eq("enabled", true),
+        supabase.rpc("modules_allow_in_development"),
+      ]);
+      const rulesContext = {
+        catalog: catalog ?? [],
+        enabled: new Set((current ?? []).map((m) => m.module_key)),
+        allowInDevelopment: allow === true,
+      };
+      const blockers = enabled
+        ? activationBlockers(moduleKey, rulesContext)
+        : deactivationBlockers(moduleKey, rulesContext);
+      if (blockers.length) throw new AppError(blockers.join(" "), "CONFLICT");
+
       const { error } = await supabase
         .from("organization_modules")
         .upsert({ organization_id: organizationId, module_key: moduleKey, enabled });
       if (error) throw error;
       revalidatePath(`/admin/organizaciones/${organizationId}`);
+      revalidatePath("/admin/modulos");
     },
     "Módulo actualizado.",
   );
