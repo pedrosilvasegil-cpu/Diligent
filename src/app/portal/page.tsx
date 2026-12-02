@@ -3,7 +3,7 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { PageHeader } from "@/components/feedback/page-header";
 import { StatusBadge } from "@/components/feedback/status-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { requireUser } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/user";
 import { formatDate } from "@/lib/utils";
 import { listPortalThirdParties } from "@/modules/third-parties/queries";
 

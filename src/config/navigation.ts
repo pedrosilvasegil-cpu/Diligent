@@ -13,7 +13,10 @@ export type NavIcon =
   | "history"
   | "handshake"
   | "file"
-  | "layers";
+  | "layers"
+  | "user"
+  | "lock"
+  | "activity";
 
 export interface NavItem {
   title: string;
@@ -37,7 +40,9 @@ export const adminNavigation: NavSection[] = [
     items: [
       { title: "Resumen", href: "/admin", icon: "dashboard", exact: true },
       { title: "Organizaciones", href: "/admin/organizaciones", icon: "building" },
+      { title: "Usuarios", href: "/admin/usuarios", icon: "users" },
       { title: "Auditoría global", href: "/admin/auditoria", icon: "history" },
+      { title: "Eventos de acceso", href: "/admin/seguridad", icon: "activity" },
     ],
   },
 ];
@@ -110,3 +115,13 @@ export function filterNavigation(
     }))
     .filter((section) => section.items.length > 0);
 }
+
+export const accountNavigation: NavSection[] = [
+  {
+    items: [
+      { title: "Perfil", href: "/cuenta", icon: "user", exact: true },
+      { title: "Seguridad", href: "/cuenta/seguridad", icon: "lock" },
+    ],
+  },
+  { items: [{ title: "Volver a mi espacio", href: "/inicio", icon: "dashboard", exact: true }] },
+];

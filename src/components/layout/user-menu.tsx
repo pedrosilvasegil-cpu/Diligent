@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Repeat } from "lucide-react";
+import { LogOut, Repeat, UserRound } from "lucide-react";
 import Link from "next/link";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -34,6 +34,11 @@ export function UserMenu({ name, email }: { name: string | null; email: string }
           <p className="text-muted-foreground truncate text-xs font-normal">{email}</p>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/cuenta">
+            <UserRound /> Mi cuenta
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/inicio">
             <Repeat /> Cambiar de espacio

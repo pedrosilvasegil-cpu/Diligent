@@ -1,14 +1,14 @@
 import { Settings2 } from "lucide-react";
 import { redirect } from "next/navigation";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { isSupabaseConfigured } from "@/lib/env";
+import { isPlatformConfigured } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Configuración pendiente" };
 
 /** Pantalla mostrada mientras faltan las variables de entorno de Supabase. */
 export default function ConfigurationPendingPage() {
-  if (isSupabaseConfigured()) redirect("/inicio");
+  if (isPlatformConfigured()) redirect("/inicio");
   return (
     <div className="bg-navy-900 flex min-h-dvh items-center justify-center p-4">
       <Card className="w-full max-w-lg">
@@ -30,6 +30,7 @@ export default function ConfigurationPendingPage() {
             <li>NEXT_PUBLIC_SUPABASE_ANON_KEY</li>
             <li>SUPABASE_SERVICE_ROLE_KEY</li>
             <li>NEXT_PUBLIC_SITE_URL</li>
+            <li>SESSION_SECRET (opcional; por defecto usa la service role key)</li>
           </ul>
           <p className="text-muted-foreground">Los pasos completos están en README.md.</p>
         </CardContent>

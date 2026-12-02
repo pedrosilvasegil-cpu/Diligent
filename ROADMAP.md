@@ -13,6 +13,17 @@
 - [x] Storage: bucket privado de documentos con políticas por organización y tercero
 - [x] Pruebas unitarias, pruebas de RLS, CI en GitHub Actions, documentación
 
+## Etapa 0.5 — Autenticación y seguridad ✅ (v0.2.0)
+
+- [x] Inicio y cierre de sesión, recuperación de contraseña, invitaciones y confirmación de correo
+- [x] Política de sesión: inactividad, duración máxima, cookie firmada, cierre de otras sesiones
+- [x] Protección de rutas (middleware + servidor + RLS)
+- [x] MFA (TOTP): obligatorio para superadministradores y por organización; restablecimiento por superadmin
+- [x] Estados de cuenta: invitado, activo, bloqueado, inactivo (aplicados en RLS)
+- [x] Perfil personal, cambio de contraseña y de correo
+- [x] Eventos de autenticación, bloqueo por intentos fallidos y auditoría de perfiles
+- [x] Pruebas: sesión, rutas, acciones de autenticación y 61 aserciones SQL de seguridad
+
 ## Etapa 1 — Debida diligencia de terceros (MVP de negocio)
 
 - [ ] Ficha del tercero: datos, contactos, historial y documentos
@@ -31,7 +42,9 @@
 - [ ] Consulta en listas restrictivas / sanciones (integración con proveedor externo)
 - [ ] Reportes y exportación (CSV/PDF) con registro en auditoría
 - [ ] Paginación y filtros en servidor para tablas grandes
-- [ ] MFA obligatorio para superadministradores y administradores
+- [ ] MFA obligatorio también para roles con `members.manage` (hoy opt-in por organización)
+- [ ] Códigos de recuperación de MFA y llaves WebAuthn
+- [ ] Gestión de dispositivos/sesiones con cierre individual
 - [ ] Monitoreo de errores (Sentry) y métricas de uso
 
 ## Etapa 3 — Plataforma modular de cumplimiento

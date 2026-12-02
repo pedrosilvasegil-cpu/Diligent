@@ -17,6 +17,9 @@ export type Database = {
           email: string;
           full_name: string | null;
           avatar_url: string | null;
+          status: Database["public"]["Enums"]["account_status"];
+          status_changed_at: string | null;
+          status_changed_by: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -25,15 +28,40 @@ export type Database = {
           email: string;
           full_name?: string | null;
           avatar_url?: string | null;
+          status?: Database["public"]["Enums"]["account_status"];
           created_at?: string;
           updated_at?: string;
         };
+        // Los usuarios solo pueden actualizar nombre y avatar (privilegios por columna).
         Update: {
-          email?: string;
           full_name?: string | null;
           avatar_url?: string | null;
         };
         Relationships: [];
+      };
+      auth_events: {
+        Row: {
+          id: number;
+          user_id: string | null;
+          email: string | null;
+          event_type: Database["public"]["Enums"]["auth_event_type"];
+          success: boolean;
+          ip: string | null;
+          user_agent: string | null;
+          metadata: Json;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [
+          {
+            foreignKeyName: "auth_events_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       platform_admins: {
         Row: { user_id: string } & Timestamps;
@@ -86,6 +114,7 @@ export type Database = {
           locale: string;
           timezone: string;
           primary_color: string | null;
+          require_mfa: boolean;
           settings: Json;
           updated_at: string;
         };
@@ -94,12 +123,14 @@ export type Database = {
           locale?: string;
           timezone?: string;
           primary_color?: string | null;
+          require_mfa?: boolean;
           settings?: Json;
         };
         Update: {
           locale?: string;
           timezone?: string;
           primary_color?: string | null;
+          require_mfa?: boolean;
           settings?: Json;
         };
         Relationships: [];
@@ -333,6 +364,50 @@ export type Database = {
       my_org_permissions: { Args: { org_id: string }; Returns: string[] };
       accept_pending_invitations: { Args: Record<PropertyKey, never>; Returns: number };
       is_third_party_user: { Args: { tp_id: string }; Returns: boolean };
+      is_platform_admin_account: { Args: Record<PropertyKey, never>; Returns: boolean };
+      account_is_active: { Args: Record<PropertyKey, never>; Returns: boolean };
+      has_verified_mfa: { Args: Record<PropertyKey, never>; Returns: boolean };
+      account_security_state: { Args: Record<PropertyKey, never>; Returns: Json };
+      set_account_status: {
+        Args: {
+          p_user_id: string;
+          p_status: Database["public"]["Enums"]["account_status"];
+          p_reason?: string | null;
+        };
+        Returns: undefined;
+      };
+      log_auth_event: {
+        Args: {
+          p_event_type: Database["public"]["Enums"]["auth_event_type"];
+          p_success?: boolean;
+          p_ip?: string | null;
+          p_user_agent?: string | null;
+          p_metadata?: Json;
+        };
+        Returns: number;
+      };
+      log_auth_event_system: {
+        Args: {
+          p_user_id: string | null;
+          p_email: string | null;
+          p_event_type: Database["public"]["Enums"]["auth_event_type"];
+          p_success?: boolean;
+          p_ip?: string | null;
+          p_user_agent?: string | null;
+          p_metadata?: Json;
+        };
+        Returns: number;
+      };
+      login_lock_status: {
+        Args: {
+          p_email: string;
+          p_fail_event?: Database["public"]["Enums"]["auth_event_type"];
+          p_ok_event?: Database["public"]["Enums"]["auth_event_type"];
+          p_max_attempts?: number;
+          p_window?: string;
+        };
+        Returns: Json;
+      };
       log_audit_event: {
         Args: {
           p_organization_id: string | null;
@@ -345,6 +420,25 @@ export type Database = {
       };
     };
     Enums: {
+      account_status: "invited" | "active" | "blocked" | "inactive";
+      auth_event_type:
+        | "sign_in"
+        | "sign_in_failed"
+        | "sign_out"
+        | "session_expired"
+        | "sessions_revoked"
+        | "lockout"
+        | "password_reset_requested"
+        | "password_changed"
+        | "email_change_requested"
+        | "invitation_sent"
+        | "invitation_accepted"
+        | "mfa_enrolled"
+        | "mfa_unenrolled"
+        | "mfa_verified"
+        | "mfa_failed"
+        | "mfa_reset"
+        | "account_status_changed";
       organization_status: "active" | "suspended";
       membership_status: "invited" | "active" | "disabled";
       third_party_status: "draft" | "in_review" | "approved" | "rejected" | "inactive";

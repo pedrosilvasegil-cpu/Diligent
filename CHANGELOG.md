@@ -5,6 +5,44 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+## [0.2.0] - 2026-12-02
+
+### Agregado
+
+- **Estados de cuenta** `invited`, `active`, `blocked` e `inactive` (`profiles.status`), aplicados en todas las
+  políticas RLS; cambio exclusivo del superadministrador (`set_account_status`) con bloqueo del inicio de sesión
+  en Supabase Auth. Pantallas `/admin/usuarios` y `/acceso-denegado`.
+- **Autenticación multifactor (TOTP)**: alta, verificación al iniciar sesión (`/mfa/verificar`), desactivación y
+  restablecimiento por un superadministrador. Obligatoria para superadministradores y para organizaciones con
+  `require_mfa`; la base de datos exige sesión `aal2` a quien tiene MFA.
+- **Política de sesión** por inactividad (`SESSION_IDLE_MINUTES`, 30) y duración máxima (`SESSION_MAX_HOURS`, 12)
+  con cookie `dd_session` firmada; el middleware cierra y registra las sesiones expiradas.
+- **Bloqueo temporal** tras 5 contraseñas o códigos MFA incorrectos en 15 minutos.
+- **Eventos de autenticación** inmutables (`auth_events`) con IP y agente, vista personal en `/cuenta/seguridad`
+  y global en `/admin/seguridad`.
+- **Mi cuenta** (`/cuenta`): perfil, cambio de correo con doble confirmación, cambio de contraseña con la actual,
+  cierre de otras sesiones y de todas.
+- Reenvío de invitaciones pendientes, plantilla de correo para cambio de correo y ajuste de organización
+  «Exigir MFA».
+- Pruebas: 61 aserciones SQL nuevas (104 en total) y 99 pruebas unitarias nuevas (144 en total) de política de
+  sesión, middleware (expiración, cookie alterada, MFA, acceso sin sesión), rutas y acciones de autenticación.
+
+### Cambiado
+
+- `is_platform_admin()` exige cuenta activa, MFA verificado y sesión `aal2`; `is_org_member`, `has_org_permission`,
+  `has_org_role`, `my_org_permissions`, `is_third_party_user` y las políticas de Storage exigen cuenta activa y
+  MFA satisfecho.
+- Los usuarios solo pueden actualizar `full_name` y `avatar_url` de su perfil (privilegios por columna).
+- `accept_pending_invitations()` activa también la cuenta invitada y registra el evento.
+- `scripts/test-db.sh` ejecuta todos los `*.test.sql` y falla ante el primer error; los ayudantes de prueba pasan
+  a `supabase/tests/helpers.sql`.
+- Los mensajes de `RAISE EXCEPTION` propios (`P0001`) se muestran al usuario en español.
+
+### Seguridad
+
+- Se corrigió la comparación de `citext` dentro de funciones con `search_path` vacío (distinguía mayúsculas).
+- `isPublicPath` rechaza segmentos `.`/`..` y barras invertidas.
+
 ## [0.1.0] - 2026-12-02
 
 ### Agregado

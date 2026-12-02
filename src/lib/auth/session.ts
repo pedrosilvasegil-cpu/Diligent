@@ -4,6 +4,10 @@ import { cache } from "react";
 import { ForbiddenError } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/server";
 import type { Tables } from "@/types/database";
+import { requireAccess } from "./access";
+import { getCurrentUser, requireUser } from "./user";
+
+export { getCurrentUser, requireUser };
 import { PermissionSet, type Permission } from "./permissions";
 
 /**
@@ -14,14 +18,6 @@ import { PermissionSet, type Permission } from "./permissions";
  * Las funciones están memorizadas por petición con React.cache.
  */
 
-export const getCurrentUser = cache(async () => {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
-});
-
 export const getCurrentProfile = cache(async () => {
   const user = await getCurrentUser();
   if (!user) return null;
@@ -29,12 +25,6 @@ export const getCurrentProfile = cache(async () => {
   const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   return data;
 });
-
-export async function requireUser() {
-  const user = await getCurrentUser();
-  if (!user) redirect("/login");
-  return user;
-}
 
 export const isPlatformAdmin = cache(async () => {
   const user = await getCurrentUser();
@@ -44,10 +34,14 @@ export const isPlatformAdmin = cache(async () => {
   return !error && data === true;
 });
 
-/** Para layouts/páginas del panel de superadministrador. */
+/**
+ * Para layouts/páginas del panel de superadministrador. Exige cuenta activa y
+ * MFA (la base de datos solo reconoce al superadministrador con sesión aal2).
+ */
 export async function requirePlatformAdmin() {
-  const user = await requireUser();
-  if (!(await isPlatformAdmin())) redirect("/");
+  const { user, state } = await requireAccess();
+  if (!state.isPlatformAdmin) redirect("/inicio");
+  if (state.aal !== "aal2" || !(await isPlatformAdmin())) redirect("/mfa/verificar?next=/admin");
   return user;
 }
 
@@ -87,7 +81,7 @@ export const getMyOrganizations = cache(async () => {
  * Responde 404 si no existe o no es accesible (no se revela su existencia).
  */
 export const getOrgContext = cache(async (slug: string): Promise<OrgContext> => {
-  const user = await requireUser();
+  const { user } = await requireAccess();
   const supabase = await createClient();
 
   const { data: organization } = await supabase

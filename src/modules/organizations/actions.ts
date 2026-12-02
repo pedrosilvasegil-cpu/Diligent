@@ -157,7 +157,11 @@ export async function updateOrganizationSettings(
       const supabase = await createClient();
       const { error } = await supabase
         .from("organization_settings")
-        .update({ timezone: input.timezone, primary_color: input.primaryColor ?? null })
+        .update({
+          timezone: input.timezone,
+          primary_color: input.primaryColor ?? null,
+          require_mfa: input.requireMfa,
+        })
         .eq("organization_id", input.organizationId);
       if (error) throw error;
       revalidatePath(`/empresa/${slug}/configuracion`);

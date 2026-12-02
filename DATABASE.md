@@ -11,6 +11,7 @@ PostgreSQL gestionado por Supabase. El esquema se define **solo** mediante migra
 | `20261202000200_organizations_rbac.sql`      | Organizaciones, configuración, catálogo de módulos y permisos, roles, membresías, funciones de autorización, guardas y RLS |
 | `20261202000300_audit_log.sql`               | `audit_logs` inmutable, `log_audit_event()`, trigger genérico `audit_row_change()`                                         |
 | `20261202000400_third_parties_documents.sql` | `third_parties`, `third_party_users`, `documents`, bucket `documents` y políticas de Storage                               |
+| `20261202000500_auth_security.sql`           | Estado de cuenta, MFA y estado en RLS, `auth_events`, bloqueo por intentos, `set_account_status`, `require_mfa`            |
 
 Reglas:
 
@@ -59,17 +60,27 @@ permissions (catálogo global) ← roles.permissions[]
 
 ## Funciones de autorización
 
-| Función                                  | Uso                                            |
-| ---------------------------------------- | ---------------------------------------------- |
-| `is_platform_admin()`                    | ¿El usuario es superadministrador?             |
-| `is_org_member(org_id)`                  | Membresía activa en organización activa        |
-| `has_org_permission(org_id, permission)` | Permiso efectivo (superadmin = todos)          |
-| `has_org_role(org_id, role_key)`         | Rol concreto (p. ej. owner)                    |
-| `my_org_permissions(org_id)`             | Arreglo de permisos para la UI                 |
-| `is_third_party_user(tp_id)`             | Acceso del portal externo                      |
-| `can_access_document_path(name, write)`  | Políticas de Storage por ruta                  |
-| `accept_pending_invitations()`           | Activa membresías `invited` del usuario actual |
-| `log_audit_event(...)`                   | Eventos de aplicación en la auditoría          |
+| Función                                    | Uso                                                                                                |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `is_platform_admin()`                      | Superadministrador efectivo: cuenta activa + MFA verificado + sesión `aal2`                        |
+| `is_platform_admin_account()`              | Figura en `platform_admins` y está activa (sin exigir MFA; la app la usa para pedir su activación) |
+| `account_is_active()`                      | `profiles.status = 'active'`                                                                       |
+| `has_verified_mfa()` / `mfa_ok()`          | Tiene un factor verificado / MFA satisfecho (sin factor, o sesión `aal2`)                          |
+| `access_ok()`                              | `account_is_active() ∧ mfa_ok()`: condición base de todo acceso a datos                            |
+| `org_mfa_ok(org_id)`                       | Si la organización exige MFA, el usuario debe tenerlo                                              |
+| `account_security_state()`                 | JSON con estado, MFA, `aal`, rol de plataforma y `mfa_required` (para la aplicación)               |
+| `set_account_status(user, status, reason)` | Cambia el estado de una cuenta (solo superadministrador; no la propia)                             |
+| `log_auth_event(...)`                      | Evento del propio usuario (tipos permitidos acotados)                                              |
+| `log_auth_event_system(...)`               | Evento de sistema; **solo `service_role`**                                                         |
+| `login_lock_status(email, ...)`            | `{locked, retry_after_seconds}`; **solo `service_role`**                                           |
+| `is_org_member(org_id)`                    | Membresía activa en organización activa, con `access_ok()` y `org_mfa_ok()`                        |
+| `has_org_permission(org_id, permission)`   | Permiso efectivo (superadmin = todos)                                                              |
+| `has_org_role(org_id, role_key)`           | Rol concreto (p. ej. owner)                                                                        |
+| `my_org_permissions(org_id)`               | Arreglo de permisos para la UI                                                                     |
+| `is_third_party_user(tp_id)`               | Acceso del portal externo                                                                          |
+| `can_access_document_path(name, write)`    | Políticas de Storage por ruta                                                                      |
+| `accept_pending_invitations()`             | Activa membresías `invited` del usuario actual                                                     |
+| `log_audit_event(...)`                     | Eventos de aplicación en la auditoría                                                              |
 
 Todas son `SECURITY DEFINER` con `search_path = ''` y usan `(select auth.uid())` para que Postgres
 evalúe el usuario una sola vez por consulta.
@@ -81,6 +92,22 @@ evalúe el usuario una sola vez por consulta.
 - `validate_role_permissions`: los permisos deben existir en el catálogo.
 - `guard_membership_change`: nadie modifica su propia membresía (salvo aceptar la invitación) y solo un propietario gestiona el rol Propietario.
 - `prevent_audit_mutation`: la auditoría no se puede modificar ni borrar (excepto el `set null` de la FK al eliminar una organización).
+- `prevent_auth_event_mutation`: los eventos de autenticación son inmutables (excepto el `set null` al eliminar un perfil).
+- Privilegios por columna: los usuarios solo actualizan `profiles.full_name` y `profiles.avatar_url`.
+
+## Autenticación y seguridad (migración 0005)
+
+- **`profiles.status`** (`account_status`): `invited` (creado por invitación, `auth.users.invited_at`), `active`,
+  `blocked`, `inactive`. `status_changed_at/by` registran el último cambio. Los cambios de perfil se auditan (`audit_profiles`).
+- **`organization_settings.require_mfa`**: exige MFA a todos los usuarios de la organización.
+- **`auth_events`**: `user_id`, `email`, `event_type`, `success`, `ip`, `user_agent`, `metadata`. Tipos: `sign_in`,
+  `sign_in_failed`, `sign_out`, `session_expired`, `sessions_revoked`, `lockout`, `password_reset_requested`,
+  `password_changed`, `email_change_requested`, `invitation_sent`, `invitation_accepted`, `mfa_enrolled`,
+  `mfa_unenrolled`, `mfa_verified`, `mfa_failed`, `mfa_reset`, `account_status_changed`. Lectura: el propio usuario o
+  el superadministrador; sin escritura directa.
+- **Bloqueo por intentos**: `login_lock_status` cuenta los `sign_in_failed` (o `mfa_failed`) de los últimos 15 minutos
+  posteriores al último éxito; 5 o más bloquean. Los fallos antiguos dejan de contar sin tareas programadas.
+- Las funciones de acceso consultan `auth.mfa_factors` y el claim `aal` del JWT (`auth.jwt()`).
 
 ## Storage
 
@@ -90,9 +117,15 @@ La tabla `documents` exige por `check` que la ruta coincida con su organización
 
 ## Pruebas de la base de datos
 
-`supabase/tests/rls_isolation.test.sql` contiene 43 aserciones: aislamiento entre empresas, permisos
-por rol, escalamiento de privilegios, invitaciones, portal de terceros, Storage, suspensión,
-inmutabilidad y conservación de la auditoría.
+Hay 104 aserciones en `supabase/tests/`:
+
+- `rls_isolation.test.sql` (43): aislamiento entre empresas, permisos por rol, escalamiento de privilegios,
+  invitaciones, portal de terceros, Storage, suspensión, inmutabilidad y conservación de la auditoría.
+- `auth_security.test.sql` (61): estados de cuenta (bloqueado, inactivo, invitado), MFA obligatorio para
+  superadministradores y organizaciones, sesiones `aal1` sin acceso, edición de perfil restringida, eventos de
+  autenticación (aislamiento, inmutabilidad, falsificación, funciones solo de servicio) y bloqueo por intentos
+  (umbral, ventana de 15 min, reinicio, MFA, insensibilidad a mayúsculas).
+- `helpers.sql` no es una prueba: define `test_helpers.login(usuario, aal)`, `assert` y `assert_fails`.
 
 ```bash
 # Postgres desechable (local, Docker o CI). NO apunte a Supabase: se cargan stubs de auth/storage.

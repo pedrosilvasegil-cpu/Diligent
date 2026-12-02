@@ -62,6 +62,23 @@ export function OrganizationSettingsForm({
           />
         </FormField>
       </div>
+      <label className="bg-muted/40 flex items-start gap-3 rounded-lg border p-3 text-sm">
+        <input
+          type="checkbox"
+          name="requireMfa"
+          defaultChecked={settings.require_mfa}
+          className="mt-0.5 size-4 accent-[var(--primary)]"
+        />
+        <span>
+          <span className="text-navy-900 block font-medium">
+            Exigir autenticación en dos pasos (MFA)
+          </span>
+          <span className="text-muted-foreground">
+            Todos los usuarios de la organización deberán configurar MFA para acceder. Quien aún no
+            lo tenga será dirigido a activarlo.
+          </span>
+        </span>
+      </label>
       <div className="flex justify-end">
         <SubmitButton>Guardar configuración</SubmitButton>
       </div>

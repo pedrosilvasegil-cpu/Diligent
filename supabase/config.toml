@@ -37,6 +37,21 @@ double_confirm_changes = true
 enable_confirmations = true
 secure_password_change = true
 
+# Autenticación multifactor (TOTP). La aplicación exige MFA a superadministradores
+# y a las organizaciones que lo activen (ver SECURITY.md).
+[auth.mfa]
+max_enrolled_factors = 3
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+# Sesiones: con plan Pro también puede limitarlas en Supabase (además de la política
+# propia de la aplicación: SESSION_IDLE_MINUTES / SESSION_MAX_HOURS).
+# [auth.sessions]
+# timebox = "12h"
+# inactivity_timeout = "30m"
+
 [auth.email.template.invite]
 subject = "Invitación a Diligent"
 content_path = "./supabase/templates/invite.html"
@@ -44,3 +59,7 @@ content_path = "./supabase/templates/invite.html"
 [auth.email.template.recovery]
 subject = "Restablecer contraseña de Diligent"
 content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirme el cambio de correo en Diligent"
+content_path = "./supabase/templates/email_change.html"

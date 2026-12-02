@@ -16,7 +16,8 @@ este repositorio. Léalas completas antes de cambiar código.
 2. **Autorización en dos capas.** Cada Server Action valida con Zod, verifica el permiso con
    `getOrgContext()` + `assertPermission()` (o `assertPlatformAdmin()`), y además RLS lo reconfirma.
 3. **El cliente `service_role` (`src/lib/supabase/admin.ts`) solo se usa para Supabase Auth Admin**
-   (invitar/buscar usuarios), siempre después de verificar permisos. Nunca en el navegador.
+   (invitar, bloquear, restablecer MFA) y para eventos de autenticación de sistema
+   (`recordSystemAuthEvent`, `getLockStatus`), siempre después de verificar permisos. Nunca en el navegador.
 4. **Migraciones versionadas.** Todo cambio de esquema es un archivo nuevo en `supabase/migrations/`
    con nombre `YYYYMMDDHHMMSS_descripcion.sql`. Nunca edite una migración ya aplicada en producción.
 5. **Sin datos simulados.** No use mocks, datos de ejemplo ni arrays en duro como sustituto de una
@@ -25,6 +26,11 @@ este repositorio. Léalas completas antes de cambiar código.
    cambio de fila se registran con `logAuditEvent()`.
 7. **Errores.** Nunca muestre mensajes técnicos al usuario: use `runAction()` / `toUserMessage()`.
 8. **Secretos.** Nunca confirme `.env*` (salvo `.env.example`) ni registre claves en logs.
+9. **Acceso = cuenta activa + MFA satisfecho.** Páginas privadas: `requireAccess()` (o `getOrgContext`,
+   `requirePlatformAdmin`). No cambie `profiles.status` directamente: use `set_account_status`. Las rutas
+   públicas se declaran solo en `src/lib/auth/route-policy.ts` (con prueba).
+10. **Eventos de autenticación.** Todo flujo de sesión, contraseña, MFA o invitación registra su evento con
+    `recordAuthEvent` / `recordSystemAuthEvent`; un fallo del registro no interrumpe al usuario.
 
 ## Cómo agregar una funcionalidad de negocio
 

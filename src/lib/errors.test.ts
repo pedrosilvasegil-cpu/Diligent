@@ -32,4 +32,10 @@ describe("toUserMessage", () => {
       "Ocurrió un error inesperado. Intente nuevamente.",
     );
   });
+
+  it("muestra los mensajes en español de las excepciones propias de la base de datos", () => {
+    expect(
+      toUserMessage({ code: "P0001", message: "No puede cambiar el estado de su propia cuenta" }),
+    ).toBe("No puede cambiar el estado de su propia cuenta");
+  });
 });

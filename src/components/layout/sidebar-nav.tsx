@@ -7,6 +7,9 @@ import {
   History,
   LayoutDashboard,
   Layers,
+  Lock,
+  UserRound,
+  Activity,
   Settings,
   ShieldCheck,
   Users,
@@ -27,6 +30,9 @@ const ICONS: Record<NavIcon, LucideIcon> = {
   handshake: Handshake,
   file: FileText,
   layers: Layers,
+  user: UserRound,
+  lock: Lock,
+  activity: Activity,
 };
 
 export function isActivePath(pathname: string, href: string, exact?: boolean): boolean {

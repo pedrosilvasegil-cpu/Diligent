@@ -57,6 +57,47 @@ por todas las empresas clientes y aislada por `organization_id` + Row Level Secu
 - **Superadministrador**: tabla `platform_admins`, gestionada solo por SQL/service role.
 - **Usuarios externos**: `third_party_users` vincula personas a un tercero concreto; ven solo ese tercero y sus documentos.
 
+### Módulo de autenticación y seguridad
+
+Ubicación: `src/modules/auth` (acciones, esquemas, consultas, componentes) y `src/lib/auth` (políticas puras).
+
+```
+ Petición ─▶ middleware ─▶ decideRoute() ─▶ next | redirect (+ signOut)
+              │ getUser()  (Supabase valida el JWT)
+              │ verifySessionToken()   cookie dd_session: inactividad / duración máxima / firma / usuario
+              │ user.factors + aal     ¿MFA activado y sesión aún aal1? → /mfa/verificar
+              ▼
+        Layouts y acciones ─▶ requireAccess() / getOrgContext() ─▶ account_security_state() (cuenta + MFA)
+              ▼
+        PostgreSQL (RLS) ─▶ access_ok() = account_is_active() ∧ mfa_ok()   (+ org_mfa_ok(org))
+```
+
+| Pieza              | Archivo                                                    | Función                                                                         |
+| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Política de sesión | `lib/auth/session-policy.ts`                               | Cookie firmada (HMAC, Web Crypto, apta para Edge) con inicio y última actividad |
+| Decisión de rutas  | `lib/auth/route-policy.ts`                                 | Función pura: públicas, sin sesión, sesión caducada, MFA pendiente              |
+| Middleware         | `lib/supabase/middleware.ts`                               | Aplica la decisión; renueva actividad; registra `session_expired`               |
+| Acceso             | `lib/auth/access.ts`                                       | `requireAccess()`: cuenta activa y MFA obligatorio cumplido                     |
+| Eventos            | `lib/auth/events.ts`                                       | `recordAuthEvent`, `recordSystemAuthEvent`, `getLockStatus`                     |
+| Acciones           | `modules/auth/{actions,security-actions,admin-actions}.ts` | Inicio/cierre de sesión, MFA, perfil, contraseña, estado de cuentas             |
+
+Flujos:
+
+- **Inicio de sesión**: bloqueo por intentos → `signInWithPassword` → estado de la cuenta → aceptar invitaciones
+  pendientes → evento `sign_in` → iniciar cookie de sesión → `/mfa/verificar` si tiene MFA, o
+  `/cuenta/seguridad?mfa=obligatorio` si debe activarlo.
+- **Invitación**: el administrador autorizado invita (`inviteUserByEmail`; cuenta `invited`) → el enlace llega a
+  `/auth/confirm` (verifica el correo) → `/actualizar-clave` → `accept_pending_invitations()` activa cuenta y membresía.
+- **Recuperación y cambio de correo**: enlaces por correo verificados en `/auth/confirm`; un cambio de correo exige
+  confirmar en ambas direcciones.
+- **MFA**: alta en `/cuenta/seguridad` (QR + código); la sesión pasa a `aal2`. Con MFA activo todo acceso requiere
+  `aal2` (middleware, servidor y RLS).
+- **Bloqueo / baja**: el superadministrador cambia el estado en `/admin/usuarios`; RLS corta el acceso al instante.
+
+Estados de cuenta: `invited → active ⇄ blocked / inactive`. El superadministrador no puede cambiar su propio estado.
+Además cada membresía conserva su estado por organización (`invited`, `active`, `disabled`) gestionado por los
+administradores de la empresa.
+
 ## Flujo de una escritura
 
 1. El formulario (`useActionState`) envía `FormData` a una Server Action.
@@ -96,11 +137,14 @@ El registro está en `src/modules/registry.ts` y la navegación en `src/config/n
 
 ## Decisiones registradas
 
-| #   | Decisión                                               | Motivo                                             |
-| --- | ------------------------------------------------------ | -------------------------------------------------- |
-| 1   | RLS como control principal, servidor como segunda capa | La base protege incluso ante errores de código     |
-| 2   | Server Actions en lugar de API REST propia             | Menos superficie, tipado extremo a extremo         |
-| 3   | Permisos como texto en arreglo por rol                 | Simple, consultable, validado por trigger          |
-| 4   | Auditoría por triggers                                 | Imposible de olvidar en el código de aplicación    |
-| 5   | Rutas en español (`/empresa`, `/portal`)               | Interfaz y URLs coherentes con el público objetivo |
-| 6   | Select nativo estilizado para formularios              | Accesible y funciona sin JavaScript                |
+| #   | Decisión                                                        | Motivo                                                                                           |
+| --- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| 1   | RLS como control principal, servidor como segunda capa          | La base protege incluso ante errores de código                                                   |
+| 2   | Server Actions en lugar de API REST propia                      | Menos superficie, tipado extremo a extremo                                                       |
+| 3   | Permisos como texto en arreglo por rol                          | Simple, consultable, validado por trigger                                                        |
+| 4   | Auditoría por triggers                                          | Imposible de olvidar en el código de aplicación                                                  |
+| 5   | Rutas en español (`/empresa`, `/portal`)                        | Interfaz y URLs coherentes con el público objetivo                                               |
+| 6   | Select nativo estilizado para formularios                       | Accesible y funciona sin JavaScript                                                              |
+| 7   | MFA y estado de cuenta aplicados dentro de las funciones de RLS | Un token robado o una cuenta bloqueada no obtienen datos aunque falle el código de la aplicación |
+| 8   | Política de sesión propia con cookie firmada                    | Supabase solo ofrece `timebox`/inactividad en planes de pago; así es portable y verificable      |
+| 9   | Bloqueo por intentos calculado desde `auth_events`              | Sin estado extra que sincronizar; auditable; se reinicia con el siguiente acierto                |

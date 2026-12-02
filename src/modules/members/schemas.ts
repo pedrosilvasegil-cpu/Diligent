@@ -22,3 +22,5 @@ export const memberStatusSchema = z.object({
   membershipId: z.uuid(),
   status: z.enum(["active", "disabled"]),
 });
+
+export const resendInvitationSchema = z.object({ membershipId: z.uuid() });

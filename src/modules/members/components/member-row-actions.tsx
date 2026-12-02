@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { NativeSelect } from "@/components/ui/native-select";
 import { idleState, type FormState } from "@/lib/action-result";
 import type { MemberListItem } from "../queries";
-import { changeMemberRole, setMemberStatus } from "../actions";
+import { changeMemberRole, resendInvitation, setMemberStatus } from "../actions";
 
 export interface RoleOption {
   id: string;
@@ -38,7 +38,12 @@ export function MemberRowActions({
     setMemberStatus.bind(null, slug),
     idleState,
   );
+  const [resendState, resendAction, resendPending] = useActionState(
+    resendInvitation.bind(null, slug),
+    idleState,
+  );
   const roleForm = useRef<HTMLFormElement>(null);
+  useResultToast(resendState);
   useResultToast(roleState);
   useResultToast(statusState);
 
@@ -63,6 +68,14 @@ export function MemberRowActions({
           ))}
         </NativeSelect>
       </form>
+      {member.status === "invited" ? (
+        <form action={resendAction}>
+          <input type="hidden" name="membershipId" value={member.id} />
+          <Button type="submit" size="sm" variant="outline" disabled={resendPending}>
+            Reenviar invitación
+          </Button>
+        </form>
+      ) : null}
       <form action={statusAction}>
         <input type="hidden" name="membershipId" value={member.id} />
         <input type="hidden" name="status" value={nextStatus} />

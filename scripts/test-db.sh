@@ -22,5 +22,13 @@ for migration in "$ROOT"/supabase/migrations/*.sql; do
   echo "→ $(basename "$migration")"
   "${PSQL[@]}" "$TARGET" -f "$migration"
 done
-"${PSQL[@]}" "$TARGET" -f "$ROOT/supabase/tests/rls_isolation.test.sql" 2>&1 \
-  | grep -E "ok - |FAILED|ERROR|pasaron" | sed -E 's/^psql:[^ ]+ NOTICE:  //'
+"${PSQL[@]}" "$TARGET" -f "$ROOT/supabase/tests/helpers.sql"
+for test in "$ROOT"/supabase/tests/*.test.sql; do
+  echo "== $(basename "$test")"
+  if ! out=$("${PSQL[@]}" "$TARGET" -f "$test" 2>&1); then
+    echo "$out" | grep -E "ok - |FAILED|ERROR" | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR):  /\1: /'
+    echo "FALLÓ: $(basename "$test")" >&2
+    exit 1
+  fi
+  echo "$out" | grep -E "ok - |pasaron" | sed -E 's/^psql:[^ ]+ NOTICE:  //'
+done

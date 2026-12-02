@@ -13,7 +13,13 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 | Escalamiento de privilegios dentro de una empresa      | Permisos por rol validados en servidor y en RLS; guardas: rol Propietario, roles de sistema, propia membresía      |
 | Usuario externo (tercero) accede a datos internos      | `third_party_users` limita a su tercero; Storage limitado a su carpeta                                             |
 | Manipulación de la auditoría                           | Sin políticas de escritura; trigger que bloquea UPDATE/DELETE incluso para roles privilegiados                     |
-| Fuga de la clave service_role                          | Solo en servidor (`server-only`), sin prefijo `NEXT_PUBLIC_`, uso restringido a Auth Admin                         |
+| Fuga de la clave service_role                          | Solo en servidor (`server-only`), sin prefijo `NEXT_PUBLIC_`, uso restringido a Auth Admin y a eventos de sistema  |
+| Adivinación de contraseñas (fuerza bruta)              | Bloqueo temporal por correo (5 fallos / 15 min), mensaje genérico, eventos `sign_in_failed` y `lockout`            |
+| Robo de contraseña de un usuario                       | MFA (TOTP) exigido en la base de datos: sin sesión `aal2` el usuario con MFA no ve ningún dato                     |
+| Sesión abandonada o cookie robada                      | Cierre por inactividad (30 min) y duración máxima (12 h) con cookie firmada; cambio de contraseña cierra las demás |
+| Cuenta comprometida o dada de baja sigue operando      | Estado `blocked`/`inactive`: RLS niega todo de inmediato y Auth bloquea el inicio de sesión y la renovación        |
+| Escalamiento: editar el propio estado o correo         | Privilegios por columna (solo `full_name`, `avatar_url`); el estado solo cambia con `set_account_status`           |
+| Falsificación de eventos de autenticación              | `auth_events` sin escritura directa; funciones de sistema solo para `service_role`; tabla inmutable                |
 | Redirección abierta tras login                         | `safeRedirectPath()` solo permite rutas internas                                                                   |
 | Enumeración de usuarios                                | Recuperación de contraseña con respuesta idéntica exista o no la cuenta                                            |
 | XSS / clickjacking                                     | React escapa por defecto; CSP, `X-Frame-Options: DENY`, `frame-ancestors 'none'`                                   |
@@ -27,8 +33,26 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 - **Autorización en dos capas**: servidor (`getOrgContext`, `assertPermission`, `assertPlatformAdmin`)
   y base de datos (RLS + funciones `SECURITY DEFINER` con `search_path` vacío).
 - **Mínimo privilegio**: registro público deshabilitado; altas solo por invitación; superadmins solo por SQL.
-- **Auditoría**: cambios en organizaciones, configuración, módulos, roles, membresías, terceros y
-  documentos; inicios de sesión, cambios de contraseña e invitaciones.
+- **Estados de cuenta** (`profiles.status`): `invited`, `active`, `blocked`, `inactive`. Solo `active` accede a
+  datos (`account_is_active()` dentro de todas las funciones de autorización). Solo un superadministrador
+  cambia el estado (`set_account_status`), nunca sobre su propia cuenta; además se bloquea el inicio de
+  sesión en Supabase Auth (`ban_duration`).
+- **MFA (TOTP)**: se aplica en la base de datos (`mfa_ok()`): quien tiene un factor verificado solo accede con
+  una sesión `aal2`. Es **obligatorio** para superadministradores (`is_platform_admin()` exige factor + `aal2`)
+  y para los usuarios de organizaciones con `require_mfa`. No se puede desactivar el último factor si es obligatorio.
+  Si un usuario pierde su dispositivo, un superadministrador restablece sus factores (`resetUserMfa`).
+- **Política de sesión**: cookie `dd_session` httpOnly, `SameSite=Lax`, firmada con HMAC-SHA256 y ligada al
+  usuario. El middleware cierra la sesión por inactividad (`SESSION_IDLE_MINUTES`, 30) o al superar la duración
+  máxima (`SESSION_MAX_HOURS`, 12), y rechaza sesiones de Supabase sin esa cookie (cookies robadas parcialmente).
+- **Bloqueo por intentos**: 5 contraseñas (o códigos MFA) incorrectos en 15 min bloquean temporalmente ese
+  correo; un acierto reinicia el contador. Falla cerrado si no se puede consultar.
+- **Contraseñas**: ≥ 10 caracteres con mayúsculas, minúsculas y números; el cambio exige la contraseña actual,
+  cierra las demás sesiones y queda registrado. La recuperación no revela si la cuenta existe.
+- **Eventos de autenticación** (`auth_events`, inmutable): inicios de sesión y fallos, cierres, expiraciones,
+  bloqueos, recuperación y cambio de contraseña, cambio de correo, invitaciones, MFA y cambios de estado,
+  con IP y agente de usuario. Cada usuario ve los suyos; el superadministrador, todos.
+- **Auditoría**: cambios en organizaciones, configuración, módulos, roles, membresías, terceros, documentos y
+  perfiles (incluido el estado de la cuenta).
 - **Cabeceras**: CSP, HSTS, `nosniff`, `Referrer-Policy`, `Permissions-Policy`; `X-Powered-By` desactivado.
 - **Errores**: los mensajes al usuario nunca incluyen SQL ni trazas; el detalle va al log del servidor.
 
@@ -38,7 +62,10 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 - [ ] Supabase: política de contraseñas (≥ 10, mayúsculas, minúsculas, dígitos) y protección de contraseñas filtradas.
 - [ ] Supabase: Site URL y Redirect URLs limitadas al dominio de producción.
 - [ ] Supabase: SMTP propio con SPF/DKIM configurados.
-- [ ] Supabase: MFA disponible para superadministradores (roadmap: exigir `aal2` en `/admin`).
+- [ ] Supabase: MFA TOTP habilitado (Authentication → Multi-Factor; viene activo por defecto).
+- [ ] Supabase: plantillas de correo (invitación, recuperación y cambio de correo) con `/auth/confirm`.
+- [ ] Vercel: `SESSION_SECRET` definido (≥ 20 caracteres) y política `SESSION_IDLE_MINUTES` / `SESSION_MAX_HOURS` revisada.
+- [ ] El primer superadministrador activa su MFA en su primer acceso (la plataforma se lo exige).
 - [ ] Supabase: copias de seguridad / PITR según el plan contratado.
 - [ ] Vercel: `SUPABASE_SERVICE_ROLE_KEY` solo en variables de servidor; nunca en el cliente.
 - [ ] GitHub: repositorio privado, rama `main` protegida, Dependabot o `npm audit` periódico.
@@ -47,15 +74,23 @@ público). Incluya pasos de reproducción e impacto. Se acusará recibo en un m�
 ## Reglas para desarrolladores
 
 1. No desactive RLS ni cree políticas `using (true)` sobre datos de negocio.
-2. No use `createAdminClient()` para leer o escribir datos de negocio.
+2. No use `createAdminClient()` para leer o escribir datos de negocio. Usos permitidos: Auth Admin
+   (invitar, banear, restablecer MFA) y registrar/consultar eventos de autenticación de sistema
+   (`recordSystemAuthEvent`, `getLockStatus`).
 3. No registre en logs contraseñas, tokens, claves ni documentos.
-4. Toda tabla nueva con datos de clientes requiere pruebas en `rls_isolation.test.sql`.
-5. Revise `npm audit` antes de cada versión.
+4. Toda tabla nueva con datos de clientes requiere pruebas en `supabase/tests/*.test.sql`.
+5. Una función `SECURITY DEFINER` con `search_path = ''` no ve los operadores de `citext`: compare con
+   `operator(extensions.=)` o `lower()`. Las funciones solo para el servidor se revocan a `public`, `anon`
+   y `authenticated` y se conceden a `service_role`.
+6. Revise `npm audit` antes de cada versión.
 
 ## Pendientes conocidos
 
-- MFA obligatorio para superadministradores y roles con `members.manage`.
-- Limitación de intentos de inicio de sesión a nivel de aplicación (Supabase aplica límites propios).
+- Códigos de recuperación de MFA autogestionados (hoy los restablece un superadministrador).
+- MFA con WebAuthn / llaves de seguridad (hoy solo TOTP).
+- Lista de dispositivos/sesiones activas con cierre individual (hoy: cerrar otras / todas).
+- Limitación de intentos por IP además de por correo.
+- Conservar la expiración de sesión también en la capa de Supabase (requiere plan Pro: `timebox` e `inactivity_timeout`).
 - Escaneo antivirus de archivos subidos.
 - CSP con _nonces_ en lugar de `'unsafe-inline'` para scripts.
 - Política de retención y exportación de auditoría.

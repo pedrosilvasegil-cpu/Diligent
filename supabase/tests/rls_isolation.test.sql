@@ -7,46 +7,6 @@
 \set ON_ERROR_STOP on
 begin;
 
-create schema if not exists test_helpers;
-
-create or replace function test_helpers.login(user_id uuid) returns void language plpgsql as $$
-begin
-  perform set_config('request.jwt.claim.sub', coalesce(user_id::text, ''), true);
-  if user_id is null then
-    execute 'set local role anon';
-  else
-    execute 'set local role authenticated';
-  end if;
-end $$;
-
-create or replace function test_helpers.logout() returns void language plpgsql as $$
-begin
-  execute 'reset role';
-  perform set_config('request.jwt.claim.sub', '', true);
-end $$;
-
-create or replace function test_helpers.assert(condition boolean, message text) returns void language plpgsql as $$
-begin
-  if condition is not true then
-    raise exception 'ASSERTION FAILED: %', message;
-  end if;
-  raise notice 'ok - %', message;
-end $$;
-
-create or replace function test_helpers.assert_fails(statement text, message text) returns void language plpgsql as $$
-begin
-  begin
-    execute statement;
-  exception when others then
-    raise notice 'ok - % (%)', message, sqlerrm;
-    return;
-  end;
-  raise exception 'ASSERTION FAILED (no error raised): %', message;
-end $$;
-
-grant usage on schema test_helpers to anon, authenticated;
-grant execute on all functions in schema test_helpers to anon, authenticated;
-
 -- Fixtures ---------------------------------------------------------------------
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000a', 'super@test.local', '{"full_name":"Super Admin"}'),
@@ -55,13 +15,17 @@ insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000000d', 'vendor1@test.local', '{}'),
   ('00000000-0000-0000-0000-00000000000e', 'viewer1@test.local', '{}'),
   ('00000000-0000-0000-0000-00000000000f', 'invited1@test.local', '{}');
+update auth.users set invited_at = now() where id = '00000000-0000-0000-0000-00000000000f';
+update public.profiles set status = 'invited' where id = '00000000-0000-0000-0000-00000000000f';
 
 select test_helpers.assert((select count(*) from public.profiles) = 6, 'los perfiles se crean automáticamente');
 
 insert into public.platform_admins (user_id) values ('00000000-0000-0000-0000-00000000000a');
+-- El superadministrador exige MFA verificado (y sesión aal2) también en la base de datos.
+insert into auth.mfa_factors (user_id, status) values ('00000000-0000-0000-0000-00000000000a', 'verified');
 
 -- El superadministrador crea dos organizaciones.
-select test_helpers.login('00000000-0000-0000-0000-00000000000a');
+select test_helpers.login('00000000-0000-0000-0000-00000000000a', 'aal2');
 insert into public.organizations (id, name, slug) values
   ('10000000-0000-0000-0000-000000000001', 'Empresa Uno', 'empresa-uno'),
   ('10000000-0000-0000-0000-000000000002', 'Empresa Dos', 'empresa-dos');
@@ -169,7 +133,7 @@ select test_helpers.assert(
 select test_helpers.logout();
 
 -- Escalamiento de privilegios ------------------------------------------------------
-select test_helpers.login('00000000-0000-0000-0000-00000000000a');
+select test_helpers.login('00000000-0000-0000-0000-00000000000a', 'aal2');
 -- El superadmin otorga a "viewer1" un rol admin para probar la guarda del rol owner.
 update public.memberships set role_id = (
   select id from public.roles where organization_id = '10000000-0000-0000-0000-000000000001' and key = 'admin')
@@ -227,7 +191,7 @@ select test_helpers.assert(
 select test_helpers.logout();
 
 -- Suspensión ---------------------------------------------------------------------------
-select test_helpers.login('00000000-0000-0000-0000-00000000000a');
+select test_helpers.login('00000000-0000-0000-0000-00000000000a', 'aal2');
 update public.organizations set status = 'suspended' where id = '10000000-0000-0000-0000-000000000001';
 select test_helpers.logout();
 select test_helpers.login('00000000-0000-0000-0000-00000000000b');
@@ -235,7 +199,7 @@ select test_helpers.assert((select count(*) from public.third_parties) = 0, 'una
 select test_helpers.logout();
 
 -- Borrado en cascada conserva la auditoría ------------------------------------------------
-select test_helpers.login('00000000-0000-0000-0000-00000000000a');
+select test_helpers.login('00000000-0000-0000-0000-00000000000a', 'aal2');
 delete from public.organizations where id = '10000000-0000-0000-0000-000000000002';
 select test_helpers.assert(
   exists (select 1 from public.audit_logs where action = 'organizations.delete'),

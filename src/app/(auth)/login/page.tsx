@@ -2,6 +2,12 @@ import { LoginForm } from "./login-form";
 
 export const metadata = { title: "Iniciar sesión" };
 
+const LOGIN_ERRORS: Record<string, string> = {
+  enlace: "El enlace no es válido o expiró.",
+  "sesion-expirada": "Su sesión expiró por seguridad. Inicie sesión nuevamente.",
+  "sesion-invalida": "No pudimos validar su sesión. Inicie sesión nuevamente.",
+};
+
 export default async function LoginPage({
   searchParams,
 }: {
@@ -16,10 +22,7 @@ export default async function LoginPage({
           Ingrese con la cuenta que le asignó su organización.
         </p>
       </div>
-      <LoginForm
-        next={next}
-        linkError={error === "enlace" ? "El enlace no es válido o expiró." : undefined}
-      />
+      <LoginForm next={next} linkError={LOGIN_ERRORS[error ?? ""]} />
     </div>
   );
 }

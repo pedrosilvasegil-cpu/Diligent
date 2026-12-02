@@ -5,12 +5,8 @@ import { EmptyState } from "@/components/feedback/empty-state";
 import { Brand } from "@/components/layout/brand";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import {
-  getMyOrganizations,
-  getMyThirdParties,
-  isPlatformAdmin,
-  requireUser,
-} from "@/lib/auth/session";
+import { requireAccess } from "@/lib/auth/access";
+import { getMyOrganizations, getMyThirdParties, isPlatformAdmin } from "@/lib/auth/session";
 import { signOut } from "@/modules/auth/actions";
 
 export const metadata = { title: "Seleccionar espacio" };
@@ -28,7 +24,7 @@ interface Workspace {
  * uno, redirige directamente.
  */
 export default async function WorkspaceSelectorPage() {
-  const user = await requireUser();
+  const { user } = await requireAccess();
   const [admin, organizations, thirdParties] = await Promise.all([
     isPlatformAdmin(),
     getMyOrganizations(),

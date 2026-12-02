@@ -48,11 +48,16 @@ const POSTGRES_MESSAGES: Record<string, string> = {
   PGRST116: "El recurso solicitado no existe.",
 };
 
+/** Códigos de las excepciones propias (RAISE EXCEPTION) cuyo mensaje ya está en español. */
+const OWN_MESSAGE_CODES = new Set(["P0001"]);
+
 /** Convierte cualquier error en un mensaje en español apto para la interfaz. */
 export function toUserMessage(error: unknown): string {
   if (error instanceof AppError) return error.message;
   if (error && typeof error === "object" && "code" in error) {
     const code = String((error as PostgrestLikeError).code ?? "");
+    const own = (error as PostgrestLikeError).message;
+    if (OWN_MESSAGE_CODES.has(code) && own) return own;
     const known = POSTGRES_MESSAGES[code];
     if (known) {
       // Las guardas de la base de datos (código 42501) ya envían mensajes en español.

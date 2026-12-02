@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { SessionPolicy } from "@/lib/auth/session-policy";
 
 /**
  * Validación centralizada de variables de entorno.
@@ -64,4 +65,50 @@ export function getServerEnv(): ServerEnv {
     );
   }
   return result.data;
+}
+
+/**
+ * Política de sesión de la aplicación (además de la de Supabase Auth):
+ * - inactividad: se cierra la sesión tras N minutos sin actividad;
+ * - duración máxima: se cierra la sesión pasadas N horas desde el inicio.
+ */
+export type { SessionPolicy };
+
+function boundedNumber(
+  value: string | undefined,
+  fallback: number,
+  min: number,
+  max: number,
+): number {
+  const parsed = Number(value);
+  if (!value || !Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+}
+
+export function getSessionPolicy(
+  raw: Record<string, string | undefined> = {
+    SESSION_IDLE_MINUTES: process.env.SESSION_IDLE_MINUTES,
+    SESSION_MAX_HOURS: process.env.SESSION_MAX_HOURS,
+  },
+): SessionPolicy {
+  return {
+    idleMs: boundedNumber(raw.SESSION_IDLE_MINUTES, 30, 5, 1440) * 60_000,
+    maxMs: boundedNumber(raw.SESSION_MAX_HOURS, 12, 1, 168) * 3_600_000,
+  };
+}
+
+/** Secreto para firmar la cookie de sesión. Por defecto reutiliza la service role key. */
+export function getSessionSecret(
+  raw: Record<string, string | undefined> = {
+    SESSION_SECRET: process.env.SESSION_SECRET,
+    SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
+  },
+): string | null {
+  const secret = raw.SESSION_SECRET || raw.SUPABASE_SERVICE_ROLE_KEY;
+  return secret && secret.length >= 20 ? secret : null;
+}
+
+/** Supabase (variables públicas) y secreto de sesión disponibles. */
+export function isPlatformConfigured(): boolean {
+  return isSupabaseConfigured() && getSessionSecret() !== null;
 }

@@ -1,0 +1,8 @@
+<h2>Confirme el cambio de correo</h2>
+<p>Recibimos una solicitud para cambiar el correo de su cuenta en Diligent a {{ .NewEmail }}.</p>
+<p>
+  <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email_change&next=/cuenta">
+    Confirmar cambio de correo
+  </a>
+</p>
+<p>Si no realizó esta solicitud, ignore este correo y cambie su contraseña.</p>

@@ -6,7 +6,7 @@ export async function listMembers(organizationId: string) {
   const { data, error } = await supabase
     .from("memberships")
     .select(
-      "id, status, created_at, user_id, role_id, profile:profiles!memberships_user_id_fkey(email, full_name), role:roles!inner(id, key, name)",
+      "id, status, created_at, user_id, role_id, profile:profiles!memberships_user_id_fkey(email, full_name, status), role:roles!inner(id, key, name)",
     )
     .eq("organization_id", organizationId)
     .order("created_at");
@@ -18,6 +18,7 @@ export async function listMembers(organizationId: string) {
     createdAt: m.created_at,
     email: m.profile?.email ?? "",
     fullName: m.profile?.full_name ?? null,
+    accountStatus: m.profile?.status ?? "active",
     roleId: m.role.id,
     roleKey: m.role.key,
     roleName: m.role.name,

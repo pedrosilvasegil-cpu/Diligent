@@ -56,6 +56,11 @@ export const updateOrganizationProfileSchema = organizationProfileSchema.extend(
 export const organizationSettingsSchema = z.object({
   organizationId: z.uuid(),
   timezone: z.string().trim().min(3, "Zona horaria no válida").max(64),
+  /** Casilla HTML: "on" cuando está marcada y ausente cuando no. */
+  requireMfa: z
+    .string()
+    .optional()
+    .transform((v) => v === "on" || v === "true"),
   primaryColor: z
     .string()
     .trim()

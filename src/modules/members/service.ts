@@ -1,5 +1,6 @@
 import "server-only";
 import { logAuditEvent } from "@/lib/audit";
+import { recordSystemAuthEvent } from "@/lib/auth/events";
 import { getPublicEnv } from "@/lib/env";
 import { AppError } from "@/lib/errors";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -68,5 +69,37 @@ export async function inviteUserToOrganization(
     metadata: { email: input.email, new_user: isNewUser },
   });
 
+  await recordSystemAuthEvent({
+    type: "invitation_sent",
+    userId,
+    email: input.email,
+    metadata: { organization_id: input.organizationId, new_user: isNewUser },
+  });
+
   return { membershipId: membership.id, isNewUser };
+}
+
+/** Reenvía la invitación a un usuario cuya cuenta sigue en estado "invitado". */
+export async function resendInvitation(input: {
+  organizationId: string;
+  email: string;
+  userId: string;
+}) {
+  const admin = createAdminClient();
+  const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
+  const { error } = await admin.auth.admin.inviteUserByEmail(input.email, {
+    redirectTo: `${NEXT_PUBLIC_SITE_URL}/auth/callback?next=/actualizar-clave`,
+  });
+  if (error) {
+    throw new AppError(
+      "No fue posible reenviar la invitación. Es posible que el usuario ya la haya aceptado.",
+      "INTERNAL",
+    );
+  }
+  await recordSystemAuthEvent({
+    type: "invitation_sent",
+    userId: input.userId,
+    email: input.email,
+    metadata: { organization_id: input.organizationId, resent: true },
+  });
 }

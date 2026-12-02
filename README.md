@@ -3,8 +3,9 @@
 Plataforma web **SaaS B2B multiempresa** para la gestión del cumplimiento empresarial. Su primer
 producto es la **gestión integral de debida diligencia de terceros** (proveedores, clientes, aliados).
 
-Esta versión (0.1.0) establece la **base técnica**: arquitectura de monolito modular, aislamiento
-multiempresa con RLS, autenticación, roles y permisos, auditoría, los tres entornos de la plataforma y
+Esta versión (0.2.0) suma el **módulo de autenticación y seguridad** (MFA, estados de cuenta, sesiones
+con expiración, bloqueo por intentos y eventos de acceso) a la **base técnica**: arquitectura de monolito
+modular, aislamiento multiempresa con RLS, roles y permisos, auditoría, los tres entornos de la plataforma y
 la documentación. Los flujos de negocio completos se construyen en las siguientes etapas
 ([ROADMAP.md](ROADMAP.md)).
 
@@ -55,17 +56,17 @@ Sin variables de Supabase la aplicación arranca y muestra la pantalla **Configu
 
 ### Scripts
 
-| Script                        | Descripción                                                        |
-| ----------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`                 | Servidor de desarrollo                                             |
-| `npm run build` / `npm start` | Build y servidor de producción                                     |
-| `npm run lint`                | ESLint (reglas de Next.js + TypeScript)                            |
-| `npm run typecheck`           | Verificación de tipos                                              |
-| `npm test`                    | Pruebas unitarias y de componentes (Vitest)                        |
-| `npm run test:db`             | Migraciones + pruebas de aislamiento RLS en un Postgres desechable |
-| `npm run validate`            | lint + typecheck + test + build                                    |
-| `npm run db:push`             | Aplica migraciones al proyecto Supabase enlazado                   |
-| `npm run db:types`            | Regenera `src/types/database.ts` desde el proyecto enlazado        |
+| Script                        | Descripción                                                           |
+| ----------------------------- | --------------------------------------------------------------------- |
+| `npm run dev`                 | Servidor de desarrollo                                                |
+| `npm run build` / `npm start` | Build y servidor de producción                                        |
+| `npm run lint`                | ESLint (reglas de Next.js + TypeScript)                               |
+| `npm run typecheck`           | Verificación de tipos                                                 |
+| `npm test`                    | Pruebas unitarias y de componentes (Vitest)                           |
+| `npm run test:db`             | Migraciones + pruebas RLS y de seguridad (104 aserciones) en Postgres |
+| `npm run validate`            | lint + typecheck + test + build                                       |
+| `npm run db:push`             | Aplica migraciones al proyecto Supabase enlazado                      |
+| `npm run db:types`            | Regenera `src/types/database.ts` desde el proyecto enlazado           |
 
 ## Configuración manual requerida (una sola vez)
 
@@ -91,7 +92,7 @@ Estos pasos requieren sus cuentas y **no** se pueden automatizar desde el reposi
 5. **Authentication → URL Configuration**:
    - Site URL: `http://localhost:3000` en desarrollo; la URL de Vercel en producción.
    - Redirect URLs: `http://localhost:3000/**` y `https://<su-dominio>/**`.
-6. **Authentication → Email Templates**: reemplace las plantillas **Invite user** y **Reset password** por el contenido de `supabase/templates/invite.html` y `supabase/templates/recovery.html` (usan `/auth/confirm` con `token_hash`, necesario para el flujo SSR).
+6. **Authentication → Email Templates**: reemplace las plantillas **Invite user**, **Reset password** y **Change email address** por el contenido de `supabase/templates/invite.html`, `recovery.html` y `email_change.html` (usan `/auth/confirm` con `token_hash`, necesario para el flujo SSR).
 7. **Authentication → Policies / Passwords**: longitud mínima 10 y requisitos de mayúsculas, minúsculas y dígitos. Active la protección de contraseñas filtradas si su plan lo permite.
 8. **SMTP propio** (Project Settings → Auth → SMTP): el servidor de correo por defecto de Supabase tiene límites muy bajos y no es apto para producción. Configure Resend, SendGrid, SES, etc.
 9. **Primer superadministrador**: cree el usuario en Authentication → Users → _Add user_ (Auto Confirm) y ejecute `scripts/sql/create-platform-admin.sql` en el SQL Editor con su correo.
@@ -103,12 +104,15 @@ Estos pasos requieren sus cuentas y **no** se pueden automatizar desde el reposi
 1. _Add New → Project_ e importe el repositorio de GitHub (framework detectado: Next.js; no cambie los comandos).
 2. En _Environment Variables_ (Production y Preview):
 
-   | Variable                        | Valor                                           |
-   | ------------------------------- | ----------------------------------------------- |
-   | `NEXT_PUBLIC_SUPABASE_URL`      | URL del proyecto Supabase                       |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave anon / publishable                        |
-   | `SUPABASE_SERVICE_ROLE_KEY`     | Clave service_role / secret (**solo servidor**) |
-   | `NEXT_PUBLIC_SITE_URL`          | `https://<su-dominio>` (sin barra final)        |
+   | Variable                        | Valor                                                     |
+   | ------------------------------- | --------------------------------------------------------- |
+   | `NEXT_PUBLIC_SUPABASE_URL`      | URL del proyecto Supabase                                 |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Clave anon / publishable                                  |
+   | `SUPABASE_SERVICE_ROLE_KEY`     | Clave service_role / secret (**solo servidor**)           |
+   | `NEXT_PUBLIC_SITE_URL`          | `https://<su-dominio>` (sin barra final)                  |
+   | `SESSION_SECRET`                | Secreto para firmar la cookie de sesión (≥ 20 caracteres) |
+   | `SESSION_IDLE_MINUTES`          | Opcional: inactividad máxima (30 por defecto)             |
+   | `SESSION_MAX_HOURS`             | Opcional: duración máxima de sesión (12 por defecto)      |
 
 3. Despliegue. Luego actualice en Supabase la _Site URL_ y _Redirect URLs_ con el dominio final.
 4. Verifique `https://<su-dominio>/api/health` → `{"status":"ok","supabaseConfigured":true}`.
@@ -116,11 +120,12 @@ Estos pasos requieren sus cuentas y **no** se pueden automatizar desde el reposi
 
 ## Primer uso
 
-1. Inicie sesión con el superadministrador → `/admin`.
+1. Inicie sesión con el superadministrador. Su MFA es obligatorio: la plataforma le pedirá activarlo en `/cuenta/seguridad` en el primer acceso. Luego → `/admin`.
 2. _Organizaciones → Nueva organización_: cree la empresa e indique el correo del propietario.
 3. El propietario recibe la invitación, define su contraseña y entra a `/empresa/<identificador>`.
 4. En el detalle de la organización (superadmin) active el módulo **Debida diligencia de terceros**.
 5. El propietario invita a su equipo con roles (Administrador, Oficial de cumplimiento, Analista, Consulta).
+6. Si un usuario pierde su dispositivo MFA, el superadministrador restablece sus factores en `/admin/usuarios`.
 
 ## Estructura
 

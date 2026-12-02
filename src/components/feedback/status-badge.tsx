@@ -9,12 +9,14 @@ const LABELS: Record<string, { label: string; variant: Variant }> = {
   suspended: { label: "Suspendido", variant: "destructive" },
   invited: { label: "Invitado", variant: "warning" },
   disabled: { label: "Desactivado", variant: "secondary" },
+  // account_status
+  blocked: { label: "Bloqueado", variant: "destructive" },
+  inactive: { label: "Inactivo", variant: "secondary" },
   // third_party_status
   draft: { label: "Borrador", variant: "secondary" },
   in_review: { label: "En revisión", variant: "warning" },
   approved: { label: "Aprobado", variant: "success" },
   rejected: { label: "Rechazado", variant: "destructive" },
-  inactive: { label: "Inactivo", variant: "secondary" },
   // risk_level
   low: { label: "Bajo", variant: "success" },
   medium: { label: "Medio", variant: "warning" },
@@ -25,6 +27,7 @@ const LABELS: Record<string, { label: string; variant: Variant }> = {
 type KnownStatus =
   | Enums<"organization_status">
   | Enums<"membership_status">
+  | Enums<"account_status">
   | Enums<"third_party_status">
   | Enums<"risk_level">;
 

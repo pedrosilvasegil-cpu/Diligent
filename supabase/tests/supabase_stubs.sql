@@ -24,8 +24,22 @@ grant usage on schema public, extensions, auth, storage to anon, authenticated, 
 create table auth.users (
   id uuid primary key default gen_random_uuid(),
   email text unique,
-  raw_user_meta_data jsonb not null default '{}'::jsonb
+  raw_user_meta_data jsonb not null default '{}'::jsonb,
+  invited_at timestamptz
 );
+
+create type auth.factor_status as enum ('unverified', 'verified');
+create table auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  status auth.factor_status not null default 'unverified',
+  factor_type text not null default 'totp'
+);
+
+-- Claims del JWT (incluye "aal": aal1 | aal2).
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb;
+$$;
 
 create or replace function auth.uid() returns uuid language sql stable as $$
   select coalesce(

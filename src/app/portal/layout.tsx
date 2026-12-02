@@ -1,7 +1,8 @@
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { portalNavigation } from "@/config/navigation";
-import { getCurrentProfile, requireUser } from "@/lib/auth/session";
+import { requireAccess } from "@/lib/auth/access";
+import { getCurrentProfile } from "@/lib/auth/session";
 
 export const metadata = {
   title: { default: "Portal de terceros", template: "%s · Portal de terceros" },
@@ -9,7 +10,7 @@ export const metadata = {
 
 /** Portal externo: acceso para el personal de los terceros evaluados. */
 export default async function PortalLayout({ children }: { children: React.ReactNode }) {
-  const user = await requireUser();
+  const { user } = await requireAccess();
   const profile = await getCurrentProfile();
   return (
     <AppShell
