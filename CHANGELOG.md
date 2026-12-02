@@ -5,6 +5,15 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Seguridad
+- Migración `20261202000700_hardening_grants_indexes.sql`: se revoca `EXECUTE` a `anon` en todas las funciones `SECURITY DEFINER` y a `authenticated` en las funciones de trigger (detectado por los advisors de Supabase en un proyecto real).
+
+### Rendimiento
+- Índices para 10 claves foráneas sin cobertura.
+
+### Verificado
+- Migraciones 0001 a 0007 aplicadas a Supabase real; aislamiento entre empresas y confidencialidad del superadministrador comprobados con dos empresas ficticias.
+
 ## [0.3.0] - 2026-12-02
 
 ### Agregado
