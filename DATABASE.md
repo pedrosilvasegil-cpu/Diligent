@@ -19,6 +19,7 @@ PostgreSQL gestionado por Supabase. El esquema se define **solo** mediante migra
 
 | `20261202001000_third_party_management.sql` | Gestión de terceros: normalizadores, `third_party_types`, ampliación de `third_parties`, `third_party_related_people`, `third_party_evaluations`, `third_party_action_plans`, `documents.doc_type`, duplicados e historial |
 
+| `20261202001200_risk_engine.sql` | Motor de riesgo: permisos `risk.*`, módulo `risk_engine`, metodologías versionadas, resultados con snapshot inmutable, `approve_risk_result`, `questionnaire_answers.not_applicable` |
 | `20261202001100_questionnaires.sql` | Constructor de cuestionarios: permisos `questionnaires.*`, cuestionarios, versiones inmutables, secciones, preguntas, opciones, evaluaciones y respuestas, validación de publicación y funciones de clonado/reorden |
 
 Reglas:
@@ -205,10 +206,28 @@ La tabla `documents` exige por `check` que la ruta coincida con su organización
   versiones publicadas; una evaluación enviada no cambia.
 - Funciones: `replace_question_options`, `reorder_questionnaire_items`, `clone_questionnaire_version` (INVOKER).
 
+## Motor de riesgo (migración 0012)
+
+- `risk_methodology_versions`: una metodología por versión (`config` JSON: niveles, pesos, políticas, factores,
+  reglas). Un borrador y una publicada por empresa (índices únicos parciales). `guard_risk_version`: publicar y
+  archivar exigen `risk.admin`, la versión publicada es inmutable y publicar archiva la anterior; `risk_config_problems`
+  valida niveles y equivalencias.
+- `risk_results`: uno por evaluación (`assessment_id` único). Guarda `config_snapshot` (copia exacta de la metodología
+  publicada), `inputs`, `detail`, `auto_score`, `auto_level` y la aprobación (`approved_level`, `adjusted`,
+  `adjustment_justification`, `approved_by/at`). `guard_risk_result`: exige metodología publicada, snapshot idéntico,
+  nivel coherente con el puntaje (puede ser mayor por reglas, nunca menor), evaluación y tercero consistentes; sin
+  UPDATE/DELETE directos.
+- `approve_risk_result(resultado, nivel, justificación)` (SECURITY DEFINER): exige `risk.approve`; si el nivel difiere
+  del automático exige justificación de 20+ caracteres; registra una evaluación en `third_party_evaluations`.
+- Funciones: `risk_level_for_score`, `risk_level_index`, `risk_config_problems`.
+
 ## Pruebas de la base de datos
 
-Hay 354 aserciones en `supabase/tests/`:
+Hay 394 aserciones en `supabase/tests/`:
 
+- `risk_engine.test.sql` (40): validación y publicación de metodologías, inmutabilidad, integridad del resultado (snapshot
+  manipulado, nivel incoherente, tercero ajeno), aprobación y ajuste con justificación, nueva versión sin alterar
+  resultados previos, aislamiento entre dos empresas, módulo desactivado y auditoría.
 - `questionnaires.test.sql` (50): permisos por rol, validación al publicar, inmutabilidad, nueva versión, evaluaciones
   ligadas a su versión, archivado, aislamiento entre dos empresas, módulo desactivado y auditoría.
 

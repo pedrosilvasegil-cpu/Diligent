@@ -3,6 +3,43 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.8.0] - 2026-12-02
+
+### Agregado
+
+- **Motor configurable de evaluación de riesgos** (módulo `risk_engine`, disponible 0.1.0, depende de
+  `questionnaires`). Cada empresa define su **metodología**: niveles y umbrales (por defecto Bajo, Medio y Alto,
+  personalizables entre 2 y 6 niveles), ponderación por pregunta y por categoría, política para respuestas «no
+  aplica» (excluir, 0 o máximo) y para datos faltantes (excluir, máximo o bloquear), cobertura mínima, factores de
+  riesgo por **país, actividad, tipo de tercero y hallazgos** con tope de puntos, **alerta crítica** con nivel mínimo
+  y **reglas que elevan** automáticamente el nivel (por alerta, puntaje, categoría o factor). Las reglas nunca bajan
+  el nivel.
+- **Preguntas informativas vs. calificables**: solo puntúan las marcadas como calificables con ponderación > 0.
+- **Metodología versionada**: borrador → publicada → archivada, inmutable al publicar (publicar exige `risk.admin`);
+  una sola versión publicada por empresa. La validación detecta ponderaciones inválidas, umbrales no ascendentes,
+  niveles o factores inexistentes, identificadores repetidos y **reglas contradictorias**.
+- **Cálculo en el servidor** (`src/modules/risk/engine.ts`, puro y determinista) y **resultado explicable**: detalle
+  por pregunta (respuesta, puntaje, peso, aporte), categorías, factores, reglas y alertas aplicadas, y una
+  explicación en texto. Cada resultado conserva la **metodología completa, los insumos y el detalle** usados.
+- **Aprobación del oficial de cumplimiento** (`risk.approve`): confirma o ajusta el nivel final; el ajuste exige
+  justificación (≥ 20 caracteres). Se conservan el resultado automático y el aprobado; la aprobación registra una
+  evaluación en el tercero (riesgo y vigencia).
+- **Interfaz**: `/empresa/[slug]/riesgo` (resultados, evaluaciones en curso, inicio de evaluación),
+  `/riesgo/metodologia` (editor y versiones) y `/riesgo/evaluaciones/[id]` (captura con «no aplica» y hallazgos, o
+  resultado detallado con verificación por recálculo y formulario de aprobación).
+- Migración `20261202001200_risk_engine.sql`, permisos `risk.{view,edit,approve,admin}` y columna
+  `questionnaire_answers.not_applicable`.
+- Pruebas: 40 aserciones SQL (`risk_engine.test.sql`: publicación, inmutabilidad, integridad del resultado,
+  aprobación, aislamiento entre dos empresas, módulo desactivado, auditoría) y 34 pruebas unitarias de escenarios
+  (riesgo bajo/medio/alto, alertas críticas, reglas, factores y tope, «no aplica», datos faltantes y cobertura,
+  determinismo).
+
+### Seguridad
+
+- La base de datos garantiza que el resultado usa la metodología **publicada** y la copia exacta, que el nivel
+  automático no es inferior al que corresponde al puntaje, y que el resultado no se modifica ni elimina; solo cambia
+  mediante `approve_risk_result` con permiso y justificación. Riesgo residual documentado en SECURITY.md.
+
 ## [0.7.0] - 2026-12-02
 
 ### Agregado

@@ -40,6 +40,7 @@ export const PERMISSION_MATRIX = {
   third_parties: ["view", "create", "edit", "delete", "evaluate", "approve", "export", "admin"],
   documents: ["view", "create", "delete", "export"],
   questionnaires: ["view", "create", "edit", "delete", "approve"],
+  risk: ["view", "edit", "approve", "admin"],
 } as const satisfies Record<string, readonly PermissionAction[]>;
 
 export type PermissionModule = keyof typeof PERMISSION_MATRIX;
@@ -53,6 +54,7 @@ export const PERMISSION_MODULE_LABELS: Record<PermissionModule, string> = {
   third_parties: "Terceros",
   documents: "Documentos",
   questionnaires: "Cuestionarios",
+  risk: "Evaluación de riesgos",
 };
 
 export type Permission = {

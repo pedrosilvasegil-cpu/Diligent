@@ -115,7 +115,7 @@ export function QuestionnairePreview({ definition }: { definition: Questionnaire
   );
 }
 
-function Control({
+export function Control({
   question: q,
   value,
   onChange,
