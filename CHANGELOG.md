@@ -3,6 +3,38 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.7.0] - 2026-12-02
+
+### Agregado
+
+- **Constructor dinámico de cuestionarios** (módulo `questionnaires`, ahora disponible): crear, editar, duplicar,
+  publicar, archivar y versionar cuestionarios por tipo de tercero. Solo administran quienes tienen
+  `questionnaires.*` (administrador empresarial y oficial de cumplimiento; los demás roles solo consultan).
+- **12 tipos de pregunta**: texto corto y largo, selección única y múltiple, lista desplegable, sí/no, numérico,
+  fecha, correo, carga de archivos y tablas dinámicas de accionistas y representantes.
+- **Configuración por pregunta**: título, descripción, obligatoria, sección y orden, opciones con puntaje de riesgo,
+  ponderación, categoría, alerta crítica por opción, documentación requerida, validaciones (longitud, rango,
+  enteros, fechas, selecciones, filas) y visualización condicional (8 operadores).
+- **Versiones inmutables**: borrador → publicado → archivado. Una versión publicada no se edita (triggers en la base
+  de datos); para cambiarla se crea una nueva versión en borrador, que al publicarse archiva la anterior. Publicar
+  valida el contenido (opciones suficientes, condiciones hacia preguntas anteriores, secciones con preguntas).
+- **Evaluaciones que conservan su versión** (`questionnaire_assessments` / `questionnaire_answers`): FK compuestas
+  garantizan que las respuestas pertenecen a la versión con la que se creó la evaluación, que solo se crea sobre
+  versiones publicadas y que una versión con evaluaciones no se elimina.
+- **Interfaz**: listado, constructor con secciones, reordenamiento (subir/bajar), edición de preguntas, vista
+  previa interactiva (condiciones, validaciones, documentación requerida, alertas críticas y puntaje estimado) e
+  historial de versiones.
+- **Motor puro** `src/modules/questionnaires/engine.ts` (visibilidad, validación, documentación, alertas, puntaje).
+- Permisos nuevos `questionnaires.{view,create,edit,delete,approve}` y migración
+  `20261202001100_questionnaires.sql`; el módulo pasa de «en desarrollo» a disponible (0.1.0).
+- Pruebas: `questionnaires.test.sql` (50 aserciones: versionado, inmutabilidad, permisos, evaluaciones y dos
+  empresas) y pruebas unitarias del motor, esquemas y aislamiento de acciones.
+
+### Cambiado
+
+- Las pruebas de módulos usan `reports` como módulo en desarrollo; el catálogo de permisos se valida contra todas las
+  migraciones desde la 0008.
+
 ## [0.6.0] - 2026-12-02
 
 ### Agregado

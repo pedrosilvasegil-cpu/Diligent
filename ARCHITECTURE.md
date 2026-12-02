@@ -98,6 +98,16 @@ Estados de cuenta: `invited → active ⇄ blocked / inactive`. El superadminist
 Además cada membresía conserva su estado por organización (`invited`, `active`, `disabled`) gestionado por los
 administradores de la empresa.
 
+### Constructor de cuestionarios (v0.7.0)
+
+`src/modules/questionnaires`: `engine.ts` (motor puro: condiciones, validación, documentación, alertas, puntaje;
+lo usan por igual el servidor y la vista previa), `schemas.ts` (Zod y formato de opciones), `mapping.ts` (filas →
+definición), `queries.ts`, `actions.ts` (`guard`: módulo + permiso; `requireDraft` solo permite editar borradores
+de la empresa) y componentes (constructor, formulario de pregunta, vista previa). Rutas bajo
+`/empresa/[slug]/cuestionarios`: listado, `nuevo` y `[id]` (pestañas Constructor, Vista previa y Versiones, con `?v=`).
+Las operaciones atómicas (`replace_question_options`, `reorder_questionnaire_items`, `clone_questionnaire_version`)
+son funciones SECURITY INVOKER: rigen RLS y las guardas.
+
 ### Gestión de terceros (v0.6.0)
 
 `src/modules/third-parties`: `schemas.ts` (Zod, filtros de URL), `normalize.ts` (equivale a `normalize_tax_id` /

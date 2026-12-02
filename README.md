@@ -3,7 +3,7 @@
 Plataforma web **SaaS B2B multiempresa** para la gestión del cumplimiento empresarial. Su primer
 producto es la **gestión integral de debida diligencia de terceros** (proveedores, clientes, aliados).
 
-Esta versión (0.6.0) suma la **gestión de terceros** (registro de personas naturales y jurídicas, personas vinculadas, evaluaciones, documentos, planes de acción, importación y exportación Excel y detección de duplicados por empresa) a la **administración centralizada de módulos** (catálogo, activación por empresa, menú
+Esta versión (0.7.0) suma el **constructor de cuestionarios de debida diligencia** (versiones inmutables, reglas condicionales, puntajes y vista previa) a la **gestión de terceros** (registro de personas naturales y jurídicas, personas vinculadas, evaluaciones, documentos, planes de acción, importación y exportación Excel y detección de duplicados por empresa) a la **administración centralizada de módulos** (catálogo, activación por empresa, menú
 dinámico; ver [MODULES.md](MODULES.md)) al **portal empresarial** (configuración de la empresa, estructura organizacional,
 usuarios, RBAC granular con roles personalizados y selector de empresa) al **módulo de superadministrador**
 (panel, empresas, límites, suspensión), al

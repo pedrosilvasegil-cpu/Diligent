@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ACTIONS, isPermission, PERMISSIONS, PermissionSet } from "./permissions";
 
@@ -23,10 +23,13 @@ describe("PermissionSet", () => {
 });
 
 describe("catálogo de permisos", () => {
-  const sql = readFileSync(
-    join(process.cwd(), "supabase/migrations/20261202000800_enterprise_portal_rbac.sql"),
-    "utf8",
-  );
+  // El catálogo nace en la migración 0008 y las siguientes lo amplían.
+  const dir = join(process.cwd(), "supabase/migrations");
+  const sql = readdirSync(dir)
+    .filter((f) => f >= "20261202000800")
+    .sort()
+    .map((f) => readFileSync(join(dir, f), "utf8"))
+    .join("\n");
   const rows = [
     ...sql.matchAll(
       /\('([a-z_]+\.[a-z_]+)',\s*'[^']*',\s*'([a-z_]+)',\s*'([a-z_]+)',\s*(true|false),/g,

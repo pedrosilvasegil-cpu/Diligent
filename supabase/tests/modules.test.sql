@@ -30,7 +30,7 @@ select test_helpers.assert(
   'el catálogo contiene los módulos declarados');
 select test_helpers.assert(
   (select availability from public.modules where key = 'third_party_dd') = 'available'
-  and (select availability from public.modules where key = 'questionnaires') = 'in_development',
+  and (select availability from public.modules where key = 'reports') = 'in_development',
   'la disponibilidad distingue módulos implementados de los que están en desarrollo');
 select test_helpers.assert(
   not exists (select 1 from public.modules m, unnest(m.permissions) p where not exists (select 1 from public.permissions c where c.key = p)),
@@ -67,7 +67,7 @@ insert into public.organization_modules (organization_id, module_key, enabled)
 values ('a0000000-0000-0000-0000-00000000000a', 'third_party_dd', true);
 select test_helpers.assert(true, 'el superadministrador activa un módulo disponible para una empresa');
 select test_helpers.assert_fails(
-  $$insert into public.organization_modules (organization_id, module_key, enabled) values ('a0000000-0000-0000-0000-00000000000a', 'questionnaires', true)$$,
+  $$insert into public.organization_modules (organization_id, module_key, enabled) values ('a0000000-0000-0000-0000-00000000000a', 'reports', true)$$,
   'un módulo en desarrollo no puede activarse');
 select test_helpers.assert_fails(
   $$insert into public.organization_modules (organization_id, module_key, enabled) values ('a0000000-0000-0000-0000-00000000000b', 'reports', true)$$,
@@ -81,13 +81,13 @@ select test_helpers.assert(
 select test_helpers.logout();
 
 -- 3. Dependencias (con un módulo temporalmente disponible; la transacción se revierte) -----------
-update public.modules set availability = 'available' where key = 'questionnaires';
+update public.modules set availability = 'available' where key = 'reports';
 select test_helpers.login('90000000-0000-0000-0000-00000000000a', 'aal2');
 select test_helpers.assert_fails(
-  $$insert into public.organization_modules (organization_id, module_key, enabled) values ('a0000000-0000-0000-0000-00000000000b', 'questionnaires', true)$$,
+  $$insert into public.organization_modules (organization_id, module_key, enabled) values ('a0000000-0000-0000-0000-00000000000b', 'reports', true)$$,
   'no se activa un módulo si su dependencia no está activa en esa empresa');
 insert into public.organization_modules (organization_id, module_key, enabled)
-values ('a0000000-0000-0000-0000-00000000000a', 'questionnaires', true);
+values ('a0000000-0000-0000-0000-00000000000a', 'reports', true);
 select test_helpers.assert(true, 'se activa cuando su dependencia está activa');
 select test_helpers.assert_fails(
   $$update public.organization_modules set enabled = false where organization_id = 'a0000000-0000-0000-0000-00000000000a' and module_key = 'third_party_dd'$$,
@@ -96,10 +96,10 @@ select test_helpers.assert_fails(
   $$delete from public.organization_modules where organization_id = 'a0000000-0000-0000-0000-00000000000a' and module_key = 'third_party_dd'$$,
   'ni se elimina su activación');
 update public.organization_modules set enabled = false
- where organization_id = 'a0000000-0000-0000-0000-00000000000a' and module_key = 'questionnaires';
+ where organization_id = 'a0000000-0000-0000-0000-00000000000a' and module_key = 'reports';
 select test_helpers.assert(true, 'al desactivar el dependiente ya se puede desactivar la base');
 select test_helpers.logout();
-update public.modules set availability = 'in_development' where key = 'questionnaires';
+update public.modules set availability = 'in_development' where key = 'reports';
 
 -- 4. Datos históricos: desactivar NO borra, pero retira el acceso -------------------------------
 insert into public.third_parties (id, organization_id, name) values
