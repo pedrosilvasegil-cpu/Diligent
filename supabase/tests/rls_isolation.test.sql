@@ -31,8 +31,8 @@ insert into public.organizations (id, name, slug) values
   ('10000000-0000-0000-0000-000000000002', 'Empresa Dos', 'empresa-dos');
 
 select test_helpers.assert(
-  (select count(*) from public.roles where organization_id = '10000000-0000-0000-0000-000000000001') = 5,
-  'se crean 5 roles de sistema por organización');
+  (select count(*) from public.roles where organization_id = '10000000-0000-0000-0000-000000000001') = 7,
+  'se crean 7 roles de sistema por organización');
 select test_helpers.assert(
   exists (select 1 from public.organization_settings where organization_id = '10000000-0000-0000-0000-000000000002'),
   'se crea la configuración de la organización');
@@ -103,7 +103,7 @@ select test_helpers.assert_fails(
   $$update public.roles set permissions = '{}' where organization_id = '10000000-0000-0000-0000-000000000001' and key = 'viewer'$$,
   'los roles de sistema son inmutables');
 insert into public.roles (organization_id, key, name, permissions)
-values ('10000000-0000-0000-0000-000000000001', 'auditor', 'Auditor externo', array['audit.read']);
+values ('10000000-0000-0000-0000-000000000001', 'auditor', 'Auditor externo', array['audit.view']);
 select test_helpers.assert_fails(
   $$insert into public.roles (organization_id, key, name, permissions) values ('10000000-0000-0000-0000-000000000001', 'x', 'Rol X', array['inventado.permiso'])$$,
   'no se aceptan permisos fuera del catálogo');
@@ -126,11 +126,11 @@ select test_helpers.assert((select count(*) from public.third_parties) = 1, 'vie
 select test_helpers.assert_fails(
   $$insert into public.third_parties (organization_id, name) values ('10000000-0000-0000-0000-000000000001', 'No permitido')$$,
   'viewer no puede crear terceros');
-select test_helpers.assert((select count(*) from public.audit_logs) = 0, 'viewer no ve auditoría');
+select test_helpers.assert((select count(*) from public.audit_logs) > 0, 'el rol de consulta (auditor) ve la auditoría de su empresa');
 select test_helpers.assert(
-  (select count(*) from public.memberships) = 1, 'viewer solo ve su propia membresía');
+  not exists (select 1 from public.memberships where organization_id = '10000000-0000-0000-0000-000000000002'), 'el rol de consulta ve las membresías de su empresa, nunca las de otra');
 select test_helpers.assert(
-  public.my_org_permissions('10000000-0000-0000-0000-000000000001') = array['organization.read','third_parties.read','documents.read'],
+  public.my_org_permissions('10000000-0000-0000-0000-000000000001') = array['organization.view','org_structure.view','members.view','roles.view','audit.view','audit.export','third_parties.view','third_parties.export','documents.view','documents.export'],
   'my_org_permissions devuelve los permisos del rol');
 select test_helpers.logout();
 

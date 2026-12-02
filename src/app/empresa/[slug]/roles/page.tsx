@@ -1,6 +1,8 @@
 import { Check, Minus } from "lucide-react";
+import Link from "next/link";
 import { PageHeader } from "@/components/feedback/page-header";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -11,23 +13,36 @@ import {
 } from "@/components/ui/table";
 import { getOrgContext, requirePermission } from "@/lib/auth/session";
 import { listPermissionCatalog, listRoles } from "@/modules/members/queries";
+import { RoleRowActions } from "@/modules/roles/components/role-row-actions";
 
 export const metadata = { title: "Roles y permisos" };
 
 export default async function RolesPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const ctx = await getOrgContext(slug);
-  requirePermission(ctx, "members.read");
+  requirePermission(ctx, "roles.view");
   const [roles, permissions] = await Promise.all([
     listRoles(ctx.organization.id),
     listPermissionCatalog(),
   ]);
+  const can = {
+    create: ctx.permissions.has("roles.create"),
+    edit: ctx.permissions.has("roles.edit"),
+    delete: ctx.permissions.has("roles.delete"),
+  };
 
   return (
     <>
       <PageHeader
         title="Roles y permisos"
-        description="Matriz de acceso de su organización. Los roles de sistema no se pueden modificar."
+        description="Matriz de acceso por módulo y acción. Los roles de sistema no se modifican: duplíquelos para crear uno propio."
+        actions={
+          can.create ? (
+            <Button asChild>
+              <Link href={`/empresa/${slug}/roles/nuevo`}>Nuevo rol</Link>
+            </Button>
+          ) : undefined
+        }
       />
       <div className="bg-card overflow-hidden rounded-lg border">
         <Table>
@@ -43,6 +58,12 @@ export default async function RolesPage({ params }: { params: Promise<{ slug: st
                     ) : (
                       <Badge>Personalizado</Badge>
                     )}
+                    <RoleRowActions
+                      slug={slug}
+                      roleId={role.id}
+                      isSystem={role.is_system}
+                      can={can}
+                    />
                   </span>
                 </TableHead>
               ))}

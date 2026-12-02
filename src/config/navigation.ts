@@ -60,7 +60,7 @@ export function organizationNavigation(slug: string): NavSection[] {
           title: "Terceros",
           href: `${base}/terceros`,
           icon: "handshake",
-          permission: "third_parties.read",
+          permission: "third_parties.view",
           module: "third_party_dd",
         },
       ],
@@ -68,24 +68,30 @@ export function organizationNavigation(slug: string): NavSection[] {
     {
       title: "Administración",
       items: [
-        { title: "Usuarios", href: `${base}/usuarios`, icon: "users", permission: "members.read" },
+        { title: "Usuarios", href: `${base}/usuarios`, icon: "users", permission: "members.view" },
+        {
+          title: "Unidades y áreas",
+          href: `${base}/estructura`,
+          icon: "layers",
+          permission: "org_structure.view",
+        },
         {
           title: "Roles y permisos",
           href: `${base}/roles`,
           icon: "shield",
-          permission: "members.read",
+          permission: "roles.view",
         },
         {
           title: "Auditoría",
           href: `${base}/auditoria`,
           icon: "history",
-          permission: "audit.read",
+          permission: "audit.view",
         },
         {
           title: "Configuración",
           href: `${base}/configuracion`,
           icon: "settings",
-          permission: "organization.manage",
+          permission: "organization.view",
         },
       ],
     },

@@ -5,6 +5,9 @@ import { FormField } from "@/components/forms/form-field";
 import { fieldErrors, FormMessage } from "@/components/forms/form-message";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Input } from "@/components/ui/input";
+import { NativeSelect } from "@/components/ui/native-select";
+import { COUNTRIES } from "@/lib/countries";
+import { TAX_ID_TYPES } from "@/lib/tax-id";
 import { idleState } from "@/lib/action-result";
 import type { Tables } from "@/types/database";
 import { updateOrganizationProfile } from "../actions";
@@ -29,20 +32,36 @@ export function OrganizationProfileForm({
         <FormField id="legalName" label="Razón social" errors={fieldErrors(state, "legalName")}>
           <Input name="legalName" defaultValue={organization.legal_name ?? ""} />
         </FormField>
+        <FormField id="country" label="País" errors={fieldErrors(state, "country")}>
+          <NativeSelect name="country" defaultValue={organization.country ?? ""}>
+            <option value="">Sin especificar</option>
+            {Object.entries(COUNTRIES).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </NativeSelect>
+        </FormField>
+        <FormField
+          id="taxIdType"
+          label="Tipo de documento tributario"
+          errors={fieldErrors(state, "taxIdType")}
+        >
+          <NativeSelect name="taxIdType" defaultValue={organization.tax_id_type ?? ""}>
+            <option value="">Sin especificar</option>
+            {Object.entries(TAX_ID_TYPES).map(([code, name]) => (
+              <option key={code} value={code}>
+                {name}
+              </option>
+            ))}
+          </NativeSelect>
+        </FormField>
         <FormField
           id="taxId"
-          label="Identificación tributaria"
+          label="RUC o documento tributario"
           errors={fieldErrors(state, "taxId")}
         >
           <Input name="taxId" defaultValue={organization.tax_id ?? ""} />
-        </FormField>
-        <FormField id="country" label="País (ISO-2)" errors={fieldErrors(state, "country")}>
-          <Input
-            name="country"
-            defaultValue={organization.country ?? ""}
-            maxLength={2}
-            className="uppercase"
-          />
         </FormField>
       </div>
       <div className="flex justify-end">

@@ -3,15 +3,58 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [Versionado Semántico](https://semver.org/lang/es/).
 
+## [0.4.0] - 2026-12-02
+
+### Agregado
+
+- **Portal empresarial** (`/empresa/<id>`):
+  - Configuración: nombre comercial, razón social, RUC o documento tributario (con validación por país),
+    **logo** (bucket privado `org-logos`, validado por firma de archivo, URL firmada), país, zona horaria
+    validada en base de datos, formato de fecha, moneda, inicio del año fiscal, color de marca y MFA obligatorio.
+  - **Unidades de negocio, áreas y departamentos** (`/estructura`): crear, editar, activar/desactivar y eliminar;
+    jerarquía área → departamento; asociación de usuarios a unidades (también al invitar).
+  - **Usuarios**: invitar, cambiar rol, activar/desactivar, reenviar invitación, ficha con unidades y
+    **actividad reciente** del usuario (auditoría filtrada por actor).
+  - **RBAC granular** módulo × acción (ver, crear, editar, eliminar, evaluar, aprobar, exportar, administrar),
+    **roles personalizados** (crear, editar, duplicar, eliminar) con editor de matriz.
+  - Roles de sistema: Propietario, Administrador empresarial, Oficial de cumplimiento, Analista de cumplimiento,
+    Aprobador, Solicitante y Auditor / consulta.
+  - **Selector de empresa** para usuarios con acceso a varias.
+  - Exportación CSV de auditoría (`audit.export`) y de terceros (`third_parties.export`), con neutralización de
+    fórmulas y registro en auditoría.
+- Migración `20261202000800_enterprise_portal_rbac.sql` (ver DATABASE.md).
+- Pruebas: `enterprise_portal.test.sql` (79 aserciones con dos empresas ficticias, incluida la manipulación de
+  identificadores) y 29 pruebas unitarias nuevas (185 en total; 229 aserciones SQL).
+
+### Cambiado
+
+- **Catálogo de permisos**: `recurso.read/manage` se reemplaza por `módulo.acción` (p. ej. `third_parties.approve`).
+  La migración convierte los roles personalizados existentes y rehace los de sistema.
+- Aprobar/rechazar y asignar riesgo a un tercero exigen `third_parties.approve` / `third_parties.evaluate`
+  (trigger `guard_third_party_workflow`); aprobar o evaluar no autoriza a editar los datos.
+- Cambiar el rol o el estado de una cuenta exige `members.admin`; invitar, `members.create`.
+- El rol de consulta pasó a «Auditor / consulta» y ahora ve la auditoría y los usuarios de su empresa.
+
+### Seguridad
+
+- **Anti-escalada**: un rol de empresa nunca contiene permisos de plataforma (`assignable = false`, p. ej.
+  `platform.admin`); nadie otorga permisos que no posee, edita o elimina un rol con permisos superiores a los
+  suyos, ni asigna un rol con permisos que no tiene. Solo un propietario gestiona el rol Propietario.
+- Claves compuestas `(id, organization_id)` en unidades, áreas y asociaciones: no se pueden vincular registros
+  de dos empresas. Las acciones del servidor acotan toda consulta por la empresa del espacio de trabajo.
+
 ## [Sin publicar]
 
 ### Seguridad
+
 - Migración `20261202000700_hardening_grants_indexes.sql`: se revoca `EXECUTE` a `anon` en todas las funciones `SECURITY DEFINER` y a `authenticated` en las funciones de trigger (detectado por los advisors de Supabase en un proyecto real).
 
 ### Rendimiento
+
 - Índices para 10 claves foráneas sin cobertura.
 
 ### Verificado
+
 - Migraciones 0001 a 0007 aplicadas a Supabase real; aislamiento entre empresas y confidencialidad del superadministrador comprobados con dos empresas ficticias.
 
 ## [0.3.0] - 2026-12-02

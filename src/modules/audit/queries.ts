@@ -3,11 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 
 export interface AuditQuery {
   organizationId?: string;
+  actorId?: string;
   limit?: number;
 }
 
 /** Últimos eventos de auditoría visibles para el usuario (RLS filtra por organización). */
-export async function listAuditLogs({ organizationId, limit = 200 }: AuditQuery = {}) {
+export async function listAuditLogs({ organizationId, actorId, limit = 200 }: AuditQuery = {}) {
   const supabase = await createClient();
   let query = supabase
     .from("audit_logs")
@@ -17,6 +18,7 @@ export async function listAuditLogs({ organizationId, limit = 200 }: AuditQuery 
     .order("created_at", { ascending: false })
     .limit(limit);
   if (organizationId) query = query.eq("organization_id", organizationId);
+  if (actorId) query = query.eq("actor_id", actorId);
   const { data, error } = await query;
   if (error) throw error;
   return (data ?? []).map((row) => ({

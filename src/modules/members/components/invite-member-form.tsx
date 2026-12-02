@@ -10,7 +10,16 @@ import { idleState } from "@/lib/action-result";
 import { inviteMember } from "../actions";
 import type { RoleOption } from "./member-row-actions";
 
-export function InviteMemberForm({ slug, roles }: { slug: string; roles: RoleOption[] }) {
+export function InviteMemberForm({
+  slug,
+  roles,
+  units = [],
+}: {
+  slug: string;
+  roles: RoleOption[];
+  /** Unidades que el usuario actual puede asignar (requiere members.edit). */
+  units?: { id: string; name: string }[];
+}) {
   const [state, action] = useActionState(inviteMember.bind(null, slug), idleState);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -41,6 +50,24 @@ export function InviteMemberForm({ slug, roles }: { slug: string; roles: RoleOpt
         </FormField>
         <SubmitButton pendingText="Enviando…">Invitar</SubmitButton>
       </div>
+      {units.length ? (
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Unidades de negocio (opcional)</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            {units.map((u) => (
+              <label key={u.id} className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="businessUnitIds"
+                  value={u.id}
+                  className="size-4 accent-[var(--primary)]"
+                />
+                {u.name}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
     </form>
   );
 }

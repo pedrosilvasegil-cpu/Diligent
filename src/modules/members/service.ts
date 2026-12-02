@@ -16,7 +16,13 @@ import type { ServerSupabaseClient } from "@/lib/supabase/server";
  */
 export async function inviteUserToOrganization(
   supabase: ServerSupabaseClient,
-  input: { organizationId: string; email: string; fullName: string | null; roleId: string },
+  input: {
+    organizationId: string;
+    email: string;
+    fullName: string | null;
+    roleId: string;
+    businessUnitIds?: string[];
+  },
 ) {
   const admin = createAdminClient();
   const { NEXT_PUBLIC_SITE_URL } = getPublicEnv();
@@ -59,6 +65,18 @@ export async function inviteUserToOrganization(
     if (error.code === "23505")
       throw new AppError("El usuario ya pertenece a la organización.", "CONFLICT");
     throw error;
+  }
+
+  if (input.businessUnitIds?.length) {
+    // Las claves compuestas rechazan unidades de otra empresa.
+    const { error: unitsError } = await supabase.from("membership_business_units").insert(
+      input.businessUnitIds.map((businessUnitId) => ({
+        organization_id: input.organizationId,
+        membership_id: membership.id,
+        business_unit_id: businessUnitId,
+      })),
+    );
+    if (unitsError) throw unitsError;
   }
 
   await logAuditEvent(supabase, {

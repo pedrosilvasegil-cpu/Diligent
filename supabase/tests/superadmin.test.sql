@@ -66,7 +66,7 @@ select test_helpers.assert_fails(
   'el superadministrador no puede crear terceros en una empresa');
 select test_helpers.assert(
   public.my_org_permissions('30000000-0000-0000-0000-00000000000a')
-    = array['organization.read','organization.manage','members.read','members.manage'],
+    = array['organization.view','organization.edit','members.view','members.create','members.edit','members.admin'],
   'el superadministrador solo ejerce permisos de administración de la cuenta');
 select test_helpers.assert(
   not exists (select 1 from public.audit_logs where entity_type in ('third_parties','documents')),
